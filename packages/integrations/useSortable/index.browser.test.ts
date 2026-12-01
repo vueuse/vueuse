@@ -2,8 +2,8 @@ import { mount } from '@vue/test-utils'
 import { unrefElement } from '@vueuse/core'
 import Sortable from 'sortablejs'
 import { describe, expect, it } from 'vitest'
-import { defineComponent, shallowRef, useTemplateRef } from 'vue'
-import { useSortable } from './index'
+import { defineComponent, nextTick, shallowRef, useTemplateRef } from 'vue'
+import { moveArrayElement, useSortable } from './index'
 
 describe('useSortable', () => {
   it('should initialize Sortable', () => {
@@ -310,6 +310,37 @@ describe('useSortable', () => {
         sortable = Sortable.get(vm.el!)
         expect(sortable).toBeDefined()
         expect(sortable).not.toBe(firstInstance)
+      }
+      finally {
+        wrapper.unmount()
+      }
+    })
+  })
+
+  describe('moveArrayElement', () => {
+    it('keeps the DOM in sync with the list when the last item is moved', async () => {
+      const list = shallowRef(['1', '2', '3'])
+      const wrapper = mount(defineComponent({
+        template: '<div ref="el"><span v-for="(item, index) in list" :key="index">{{ item }}</span></div>',
+        setup() {
+          const el = useTemplateRef<HTMLElement>('el')
+
+          return { el, list }
+        },
+      }))
+      const vm = wrapper.vm
+      try {
+        const el = vm.el!
+        const item = el.children[2]
+        el.insertBefore(item, el.children[0])
+
+        moveArrayElement(list, 2, 0, { item, from: el } as unknown as Sortable.SortableEvent)
+        await nextTick()
+        expect(list.value).toEqual(['3', '1', '2'])
+
+        list.value = [...list.value, '4']
+        await nextTick()
+        expect(Array.from(el.children, child => child.textContent)).toEqual(['3', '1', '2', '4'])
       }
       finally {
         wrapper.unmount()
