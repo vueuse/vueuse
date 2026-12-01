@@ -137,7 +137,7 @@ export function insertNodeAt(
   element: Element,
   index: number,
 ) {
-  const refElement = parentElement.children[index]
+  const refElement = parentElement.children[index] ?? parentElement.children[index - 1]?.nextSibling ?? null
   parentElement.insertBefore(element, refElement)
 }
 
