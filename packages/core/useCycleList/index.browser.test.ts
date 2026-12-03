@@ -69,6 +69,26 @@ describe('useCycleList', () => {
     expect(index.value).toBe(2)
   })
 
+  it('should work with `null` as the initial value', () => {
+    const { state, index } = useCycleList(['light', null, 'dark'], {
+      initialValue: null,
+    })
+
+    expect(state.value).toBeNull()
+    expect(index.value).toBe(1)
+  })
+
+  it('should work with a ref holding `null` as the initial value', () => {
+    const initialValue = deepRef<string | null>(null)
+
+    const { state, index } = useCycleList(['light', null, 'dark'], {
+      initialValue,
+    })
+
+    expect(state.value).toBeNull()
+    expect(index.value).toBe(1)
+  })
+
   describe('when list empty', () => {
     it('returns the correctly data', () => {
       const list = deepRef(['foo', 'bar', 'fooBar'])
