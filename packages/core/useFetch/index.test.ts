@@ -691,6 +691,29 @@ describe('useFetch', () => {
     })
   })
 
+  it('should not abort the newer request with the timeout of a superseded one', async () => {
+    let beforeFetchCalls = 0
+    const { data, aborted, execute } = useFetch(`${baseUrl}?delay=200`, {
+      timeout: 100,
+      immediate: false,
+      async beforeFetch(ctx) {
+        beforeFetchCalls += 1
+        if (beforeFetchCalls === 2) {
+          await new Promise(resolve => setTimeout(resolve, 150))
+          ctx.url = jsonUrl
+        }
+        return ctx
+      },
+    }).json()
+
+    execute()
+    await vi.waitFor(() => expect(beforeFetchCalls).toBe(1))
+    await execute()
+
+    expect(aborted.value).toBeFalsy()
+    expect(data.value).toEqual(jsonMessage)
+  })
+
   it('should not abort request when timeout is not reached', async () => {
     const { data } = useFetch(jsonUrl, { timeout: 100 }).json()
     await vi.waitFor(() => expect(data.value).toEqual(jsonMessage))

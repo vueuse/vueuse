@@ -419,6 +419,8 @@ export function useFetch<T>(url: MaybeRefOrGetter<string>, ...args: any[]): UseF
 
   const execute = async (throwOnFailed = false) => {
     abort()
+    if (timer)
+      timer.stop()
 
     loading(true)
     error.value = null
