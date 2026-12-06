@@ -679,6 +679,18 @@ describe('useFetch', () => {
     })
   })
 
+  it('should abort the newer request when timeout reached after a previous request was aborted', async () => {
+    const { aborted, isFetching, execute } = useFetch(`${baseUrl}?delay=200`, { timeout: 50, immediate: false })
+
+    execute()
+    execute()
+
+    await vi.waitFor(() => {
+      expect(aborted.value).toBeTruthy()
+      expect(isFetching.value).toBeFalsy()
+    })
+  })
+
   it('should not abort request when timeout is not reached', async () => {
     const { data } = useFetch(jsonUrl, { timeout: 100 }).json()
     await vi.waitFor(() => expect(data.value).toEqual(jsonMessage))

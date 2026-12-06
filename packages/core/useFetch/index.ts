@@ -538,10 +538,11 @@ export function useFetch<T>(url: MaybeRefOrGetter<string>, ...args: any[]): UseF
         return null
       })
       .finally(() => {
-        if (currentExecuteCounter === executeCounter)
+        if (currentExecuteCounter === executeCounter) {
           loading(false)
-        if (timer)
-          timer.stop()
+          if (timer)
+            timer.stop()
+        }
         finallyEvent.trigger(null)
       })
   }
