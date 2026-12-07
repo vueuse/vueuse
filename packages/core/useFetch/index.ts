@@ -1,4 +1,4 @@
-import type { EventHookOn, Fn, Stoppable } from '@vueuse/shared'
+import type { EventHookOn, Fn } from '@vueuse/shared'
 import type { ComputedRef, MaybeRefOrGetter, ShallowRef } from 'vue'
 import { containsProp, createEventHook, toRef, until, useTimeoutFn } from '@vueuse/shared'
 import { computed, isRef, shallowReadonly, shallowRef, toValue, watch } from 'vue'
@@ -393,7 +393,6 @@ export function useFetch<T>(url: MaybeRefOrGetter<string>, ...args: any[]): UseF
   const canAbort = computed(() => supportsAbort && isFetching.value)
 
   let controller: AbortController | undefined
-  let timer: Stoppable | undefined
 
   const abort = (reason?: any) => {
     if (supportsAbort) {
@@ -412,12 +411,12 @@ export function useFetch<T>(url: MaybeRefOrGetter<string>, ...args: any[]): UseF
     isFinished.value = !isLoading
   }
 
-  if (timeout)
-    timer = useTimeoutFn(abort, timeout, { immediate: false })
+  const timer = timeout ? useTimeoutFn(abort, timeout, { immediate: false }) : undefined
 
   let executeCounter = 0
 
   const execute = async (throwOnFailed = false) => {
+    timer?.stop()
     abort()
 
     loading(true)
@@ -470,20 +469,30 @@ export function useFetch<T>(url: MaybeRefOrGetter<string>, ...args: any[]): UseF
 
     let responseData: any = null
 
-    if (timer)
-      timer.start()
+    if (currentExecuteCounter === executeCounter)
+      timer?.start()
 
-    return fetch(
-      context.url,
-      {
-        ...defaultFetchOptions,
-        ...context.options,
-        headers: {
-          ...headersToObject(defaultFetchOptions.headers),
-          ...headersToObject(context.options?.headers),
+    let fetchPromise: Promise<Response>
+    try {
+      fetchPromise = fetch(
+        context.url,
+        {
+          ...defaultFetchOptions,
+          ...context.options,
+          headers: {
+            ...headersToObject(defaultFetchOptions.headers),
+            ...headersToObject(context.options?.headers),
+          },
         },
-      },
-    )
+      )
+    }
+    catch (fetchError) {
+      if (currentExecuteCounter === executeCounter)
+        timer?.stop()
+      throw fetchError
+    }
+
+    return fetchPromise
       .then(async (fetchResponse) => {
         if (currentExecuteCounter === executeCounter) {
           response.value = fetchResponse
@@ -538,10 +547,10 @@ export function useFetch<T>(url: MaybeRefOrGetter<string>, ...args: any[]): UseF
         return null
       })
       .finally(() => {
-        if (currentExecuteCounter === executeCounter)
+        if (currentExecuteCounter === executeCounter) {
+          timer?.stop()
           loading(false)
-        if (timer)
-          timer.stop()
+        }
         finallyEvent.trigger(null)
       })
   }

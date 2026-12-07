@@ -1,6 +1,6 @@
 import type { AfterFetchContext, OnFetchErrorContext } from './index'
 import { until } from '@vueuse/shared'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref as deepRef, nextTick, shallowRef } from 'vue'
 import { baseUrl } from '../../.test/mockServer'
 import { createFetch as _createFetch_, useFetch } from './index'
@@ -682,6 +682,97 @@ describe('useFetch', () => {
   it('should not abort request when timeout is not reached', async () => {
     const { data } = useFetch(jsonUrl, { timeout: 100 }).json()
     await vi.waitFor(() => expect(data.value).toEqual(jsonMessage))
+  })
+
+  describe('timeouts with overlapping requests', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    function createAbortableFetch() {
+      return vi.fn<typeof window.fetch>((_, { signal } = {}) => new Promise((_, reject) => {
+        signal?.throwIfAborted()
+        signal?.addEventListener('abort', () => reject(signal.reason), { once: true })
+      }))
+    }
+
+    it('should keep the latest timeout when an earlier request settles', async () => {
+      const fetch = createAbortableFetch()
+      const { aborted, execute } = useFetch(baseUrl, { fetch, immediate: false, timeout: 100 })
+
+      const earlier = execute()
+      const latest = execute()
+      await earlier
+
+      await vi.advanceTimersByTimeAsync(100)
+      expect(aborted.value).toBe(true)
+      await latest
+    })
+
+    it('should clear the timeout when the latest fetch throws synchronously', async () => {
+      const earlierResponse = Promise.withResolvers<Response>()
+      const fetchError = new Error('Fetch failed synchronously')
+      const fetch = vi.fn<typeof window.fetch>()
+        .mockReturnValueOnce(earlierResponse.promise)
+        .mockImplementationOnce(() => { throw fetchError })
+      const { aborted, execute } = useFetch(baseUrl, { fetch, immediate: false, timeout: 100 })
+
+      const earlier = execute()
+      await expect(execute()).rejects.toBe(fetchError)
+      earlierResponse.resolve(new Response())
+      await earlier
+
+      await vi.advanceTimersByTimeAsync(100)
+      expect(aborted.value).toBe(false)
+    })
+
+    it('should keep the latest deadline when an earlier beforeFetch finishes late', async () => {
+      const waiting = Promise.withResolvers<void>()
+      const beforeFetch = vi.fn<() => Promise<void> | void>().mockReturnValueOnce(waiting.promise)
+      const fetch = createAbortableFetch()
+      const { aborted, execute } = useFetch(baseUrl, { beforeFetch, fetch, immediate: false, timeout: 100 })
+
+      const earlier = execute()
+      const latest = execute()
+
+      await vi.advanceTimersByTimeAsync(50)
+      waiting.resolve()
+      await earlier
+
+      await vi.advanceTimersByTimeAsync(49)
+      expect(aborted.value).toBe(false)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(aborted.value).toBe(true)
+      await latest
+    })
+
+    it('should clear the earlier deadline while the latest beforeFetch is pending', async () => {
+      const waiting = Promise.withResolvers<void>()
+      const earlierResponse = Promise.withResolvers<Response>()
+      const beforeFetch = vi.fn<() => Promise<void> | void>()
+        .mockReturnValueOnce(undefined)
+        .mockReturnValueOnce(waiting.promise)
+      const fetch = createAbortableFetch().mockReturnValueOnce(earlierResponse.promise)
+      const { aborted, execute } = useFetch(baseUrl, { beforeFetch, fetch, immediate: false, timeout: 100 })
+
+      const earlier = execute()
+      await nextTick()
+      const latest = execute()
+
+      await vi.advanceTimersByTimeAsync(100)
+      expect(aborted.value).toBe(false)
+
+      waiting.resolve()
+      earlierResponse.resolve(new Response())
+      await earlier
+      await vi.advanceTimersByTimeAsync(100)
+      expect(aborted.value).toBe(true)
+      await latest
+    })
   })
 
   it('should await request', async () => {
