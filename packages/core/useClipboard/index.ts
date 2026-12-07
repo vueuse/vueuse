@@ -77,7 +77,7 @@ export function useClipboard(options: UseClipboardOptions<MaybeRefOrGetter<strin
   const copied = shallowRef(false)
   const copyPending = shallowRef(false)
   const timeout = useTimeoutFn(() => copied.value = false, copiedDuring, { immediate: false })
-  let lastLegacyId = 0
+  let lastCopyId = 0
 
   async function updateText() {
     let useLegacy = !(isClipboardApiSupported.value && isAllowed(permissionRead.value))
@@ -100,38 +100,46 @@ export function useClipboard(options: UseClipboardOptions<MaybeRefOrGetter<strin
   async function copy(value?: ClipboardValue) {
     const resolvedValue = value ?? toValue(source)
     if (isSupported.value && resolvedValue != null) {
+      const copyId = ++lastCopyId
       copyPending.value = true
-      let useLegacy = !(isClipboardApiSupported.value && isAllowed(permissionWrite.value))
+      try {
+        let useLegacy = !(isClipboardApiSupported.value && isAllowed(permissionWrite.value))
 
-      if (!useLegacy) {
-        try {
-          const clipboardItem = createClipboardItem(resolvedValue)
-          await navigator!.clipboard.write([clipboardItem])
-        }
-        catch {
-          useLegacy = true
-        }
-      }
-
-      if (useLegacy) {
-        if (typeof resolvedValue === 'string') {
-          text.value = resolvedValue
-          legacyCopy(resolvedValue)
-        }
-        else {
-          // For async functions in legacy mode, resolve and copy
-          const currentId = ++lastLegacyId
-          const resolvedText = await resolvedValue()
-          if (resolvedText != null && currentId === lastLegacyId) {
-            text.value = resolvedText
-            legacyCopy(resolvedText)
+        if (!useLegacy) {
+          try {
+            const clipboardItem = createClipboardItem(resolvedValue)
+            await navigator!.clipboard.write([clipboardItem])
+          }
+          catch {
+            useLegacy = true
           }
         }
-      }
 
-      copied.value = true
-      timeout.start()
-      copyPending.value = false
+        if (useLegacy) {
+          if (typeof resolvedValue === 'string') {
+            text.value = resolvedValue
+            legacyCopy(resolvedValue)
+          }
+          else {
+            // For async functions in legacy mode, resolve and copy
+            const resolvedText = await resolvedValue()
+            if (resolvedText != null && copyId === lastCopyId) {
+              text.value = resolvedText
+              legacyCopy(resolvedText)
+            }
+          }
+        }
+
+        if (copyId === lastCopyId) {
+          copied.value = true
+          timeout.start()
+        }
+      }
+      finally {
+        if (copyId === lastCopyId) {
+          copyPending.value = false
+        }
+      }
     }
   }
 

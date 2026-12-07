@@ -31,6 +31,44 @@ describe('useClipboard', () => {
 
       expect(text.value).toBe('async text')
       expect(copied.value).toBe(true)
+      expect(copyPending.value).toBe(false)
+    })
+
+    it('should reset copyPending when async source rejects', async () => {
+      const { copy, copied, copyPending } = useClipboard()
+      expect(copyPending.value).toBe(false)
+
+      const promise = copy(async () => {
+        throw new Error('failed to generate share link')
+      })
+      expect(copyPending.value).toBe(true)
+
+      await expect(promise).rejects.toThrow('failed to generate share link')
+      expect(copyPending.value).toBe(false)
+      expect(copied.value).toBe(false)
+    })
+
+    it('should keep copyPending true while a newer overlapping async copy is still pending', async () => {
+      let resolveFirst!: (val: string) => void
+      let resolveSecond!: (val: string) => void
+      const { copy, text, copyPending } = useClipboard()
+
+      const first = copy(() => new Promise<string>((r) => {
+        resolveFirst = r
+      }))
+      const second = copy(() => new Promise<string>((r) => {
+        resolveSecond = r
+      }))
+      expect(copyPending.value).toBe(true)
+
+      resolveFirst('stale')
+      await first
+      expect(copyPending.value).toBe(true)
+
+      resolveSecond('fresh')
+      await second
+      expect(copyPending.value).toBe(false)
+      expect(text.value).toBe('fresh')
     })
 
     it.todo('should read from legacy clipboard')
