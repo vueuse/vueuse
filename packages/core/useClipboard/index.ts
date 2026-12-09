@@ -107,7 +107,7 @@ export function useClipboard(options: UseClipboardOptions<MaybeRefOrGetter<strin
 
         if (!useLegacy) {
           try {
-            const clipboardItem = createClipboardItem(resolvedValue)
+            const clipboardItem = createClipboardItem(resolvedValue, copyId)
             await navigator!.clipboard.write([clipboardItem])
           }
           catch {
@@ -115,7 +115,7 @@ export function useClipboard(options: UseClipboardOptions<MaybeRefOrGetter<strin
           }
         }
 
-        if (useLegacy) {
+        if (useLegacy && copyId === lastCopyId) {
           if (typeof resolvedValue === 'string') {
             text.value = resolvedValue
             legacyCopy(resolvedValue)
@@ -143,7 +143,7 @@ export function useClipboard(options: UseClipboardOptions<MaybeRefOrGetter<strin
     }
   }
 
-  function createClipboardItem(value: ClipboardValue): ClipboardItem {
+  function createClipboardItem(value: ClipboardValue, copyId: number): ClipboardItem {
     if (typeof value === 'string') {
       text.value = value
       return new ClipboardItem({ 'text/plain': value })
@@ -151,7 +151,8 @@ export function useClipboard(options: UseClipboardOptions<MaybeRefOrGetter<strin
     else {
       return new ClipboardItem({
         'text/plain': value().then((resolvedText = '') => {
-          text.value = resolvedText
+          if (copyId === lastCopyId)
+            text.value = resolvedText
           return new Blob([resolvedText], { type: 'text/plain' })
         }),
       })
