@@ -481,7 +481,7 @@ export interface UseConfirmDialogReturn<RevealData, ConfirmData, CancelData> {
 }
 export interface UseCountdownOptions extends ConfigurableScheduler {
   onComplete?: () => void;
-  onTick?: () => void;
+  onTick?: (_: number) => void;
 }
 export interface UseCountdownReturn extends Pausable {
   remaining: ShallowRef<number>;
@@ -2080,6 +2080,7 @@ export declare function useSupported(_: () => unknown): UseSupportedReturn;
 export declare function useSwipe(_: MaybeRefOrGetter<EventTarget | null | undefined>, _?: UseSwipeOptions): UseSwipeReturn;
 export declare function useTemplateRefsList<T = Element>(): Readonly<Ref<Readonly<TemplateRefsList<T>>>>;
 export declare function useTemporalNow(_?: UseTemporalNowOptions): UseTemporalNowReturn;
+/** @deprecated */
 export declare function useTextareaAutosize(_?: UseTextareaAutosizeOptions): UseTextareaAutosizeReturn;
 export declare function useTextDirection(_?: UseTextDirectionOptions): import("vue").WritableComputedRef<UseTextDirectionValue, UseTextDirectionValue>;
 export declare function useTextSelection(_?: UseTextSelectionOptions): UseTextSelectionReturn;
@@ -2137,6 +2138,14 @@ export declare const breakpointsBootstrapV5: {
   lg: number;
   xl: number;
   xxl: number;
+};
+export declare const breakpointsBootstrapV6: {
+  xs: number;
+  sm: number;
+  md: number;
+  lg: number;
+  xl: number;
+  '2xl': number;
 };
 export declare const breakpointsElement: {
   xs: number;

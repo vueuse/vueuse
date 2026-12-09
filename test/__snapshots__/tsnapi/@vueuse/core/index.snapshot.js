@@ -142,6 +142,7 @@ export function useSupported(_) {}
 export function useSwipe(_, _) {}
 export function useTemplateRefsList() {}
 export function useTemporalNow(_) {}
+/** @deprecated */
 export function useTextareaAutosize(_) {}
 export function useTextDirection(_) {}
 export function useTextSelection(_) {}
@@ -175,6 +176,7 @@ export function useWindowSize(_) {}
 export var asyncComputed /* const */
 export var breakpointsAntDesign /* const */
 export var breakpointsBootstrapV5 /* const */
+export var breakpointsBootstrapV6 /* const */
 export var breakpointsElement /* const */
 export var breakpointsMasterCss /* const */
 export var breakpointsPrimeFlex /* const */
