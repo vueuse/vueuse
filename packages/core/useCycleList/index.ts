@@ -69,7 +69,9 @@ export function useCycleList<T>(list: MaybeRefOrGetter<T[]>, options?: UseCycleL
   }
 
   function getInitialValue() {
-    return toValue(options?.initialValue ?? toValue<T[]>(list)[0]) ?? undefined
+    // `null` is a value a list can hold, so only an absent option falls back to the first item.
+    const initial = options?.initialValue
+    return toValue(initial !== undefined ? initial : toValue<T[]>(list)[0])
   }
 
   watch(listRef, () => set(index.value))
