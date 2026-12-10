@@ -6,6 +6,63 @@ import { defineComponent, shallowRef, useTemplateRef } from 'vue'
 import { useSortable } from './index'
 
 describe('useSortable', () => {
+  it.each([
+    { from: 2, order: ['3', '1', '2', '4'] },
+    { from: 1, order: ['2', '1', '3', '4'] },
+  ])('keeps an appended item last after moving item $from', async ({ from, order }) => {
+    const items = shallowRef(['1', '2', '3'])
+    const wrapper = mount(defineComponent({
+      template: '<ul ref="el"><li v-for="(item, index) in items" :key="index">{{ item }}</li></ul>',
+      setup() {
+        const el = useTemplateRef<HTMLElement>('el')
+        useSortable(el, items)
+        return { items }
+      },
+    }))
+
+    try {
+      const container = wrapper.get('ul').element
+      const item = container.children[from] as HTMLElement
+      const sortable = Sortable.get(container)!
+      const onUpdate = sortable.option('onUpdate')!
+
+      class UpdateEvent extends Event {
+        override get target() {
+          return container
+        }
+      }
+
+      container.insertBefore(item, container.firstElementChild)
+      const event: Sortable.SortableEvent = Object.assign(new UpdateEvent('update'), {
+        clone: item.cloneNode(true) as HTMLElement,
+        from: container,
+        to: container,
+        item,
+        items: [],
+        oldIndex: from,
+        newIndex: 0,
+        oldDraggableIndex: from,
+        newDraggableIndex: 0,
+        pullMode: undefined,
+        oldIndicies: [],
+        newIndicies: [],
+        swapItem: null,
+      })
+      onUpdate.call(sortable, event)
+      await wrapper.vm.$nextTick()
+      await wrapper.vm.$nextTick()
+
+      items.value = [...items.value, '4']
+      await wrapper.vm.$nextTick()
+
+      expect(items.value).toEqual(order)
+      expect(wrapper.findAll('li').map(row => row.text())).toEqual(order)
+    }
+    finally {
+      wrapper.unmount()
+    }
+  })
+
   it('should initialize Sortable', () => {
     const wrapper = mount(defineComponent({
       template: '<div ref="el"></div>',
