@@ -137,8 +137,10 @@ export function insertNodeAt(
   element: Element,
   index: number,
 ) {
-  const refElement = parentElement.children[index]
-  parentElement.insertBefore(element, refElement)
+  const { children } = parentElement
+  // At the end of the list, insert before any trailing Vue fragment anchor.
+  const reference = children[index] ?? children[index - 1]?.nextSibling ?? null
+  parentElement.insertBefore(element, reference)
 }
 
 /**
