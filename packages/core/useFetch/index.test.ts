@@ -679,6 +679,33 @@ describe('useFetch', () => {
     })
   })
 
+  it('keeps the active timeout when a superseded request finishes', async () => {
+    vi.useFakeTimers()
+    const signals: AbortSignal[] = []
+    const fetch: typeof globalThis.fetch = (_, init) => new Promise((_, reject) => {
+      const signal = init!.signal!
+      signals.push(signal)
+      signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+    })
+    const { abort, execute, isFetching } = useFetch(baseUrl, { immediate: false, timeout: 50, fetch })
+
+    try {
+      const first = execute()
+      const second = execute()
+      await first
+
+      expect(signals.map(signal => signal.aborted)).toEqual([true, false])
+      await vi.advanceTimersByTimeAsync(50)
+      expect(signals[1].aborted).toBe(true)
+      await second
+      expect(isFetching.value).toBe(false)
+    }
+    finally {
+      abort()
+      vi.useRealTimers()
+    }
+  })
+
   it('should not abort request when timeout is not reached', async () => {
     const { data } = useFetch(jsonUrl, { timeout: 100 }).json()
     await vi.waitFor(() => expect(data.value).toEqual(jsonMessage))
