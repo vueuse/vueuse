@@ -30,16 +30,20 @@ jobs:
           fetch-tags: true
           persist-credentials: false
 
-      - name: Check if version is untagged
+      - name: Check if version should be published
         id: check
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
-            echo "Tag v$VERSION already exists, skipping publish."
-            echo "should_publish=false" >> "$GITHUB_OUTPUT"
-          else
+          TAG_SHA=$(git rev-parse -q --verify "refs/tags/v$VERSION^{commit}" || true)
+          if [ -z "$TAG_SHA" ]; then
             echo "Tag v$VERSION does not exist, ready to publish."
             echo "should_publish=true" >> "$GITHUB_OUTPUT"
+          elif [ "$TAG_SHA" = "$GITHUB_SHA" ]; then
+            echo "Tag v$VERSION already points to $GITHUB_SHA, allowing retry."
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Tag v$VERSION already exists at $TAG_SHA, skipping publish."
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
           fi
 
   publish-npm:
@@ -76,14 +80,18 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           SHA: ${{ github.sha }}
         run: |
-          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
-            echo "Tag v$VERSION already exists."
-          else
+          TAG_SHA=$(git rev-parse -q --verify "refs/tags/v$VERSION^{commit}" || true)
+          if [ -z "$TAG_SHA" ]; then
             gh api "repos/$GITHUB_REPOSITORY/git/refs" \
               -f ref="refs/tags/v$VERSION" \
               -f sha="$SHA"
             # Mirror it locally, changelogithub resolves the release from git tags
             git tag "v$VERSION"
+          elif [ "$TAG_SHA" = "$SHA" ]; then
+            echo "Tag v$VERSION already points to $SHA."
+          else
+            echo "Tag v$VERSION points to $TAG_SHA instead of $SHA." >&2
+            exit 1
           fi
 
       - run: npm i -g npm@latest
