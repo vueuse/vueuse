@@ -1,5 +1,5 @@
 import { useClipboard, usePermission } from '@vueuse/core'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 describe('useClipboard', () => {
   it('should be be supported', () => {
@@ -31,12 +31,167 @@ describe('useClipboard', () => {
 
       expect(text.value).toBe('async text')
       expect(copied.value).toBe(true)
+      expect(copyPending.value).toBe(false)
+    })
+
+    it('should reset copyPending when async source rejects', async () => {
+      const { copy, copied, copyPending } = useClipboard()
+      expect(copyPending.value).toBe(false)
+
+      const promise = copy(async () => {
+        throw new Error('failed to generate share link')
+      })
+      expect(copyPending.value).toBe(true)
+
+      await expect(promise).rejects.toThrow('failed to generate share link')
+      expect(copyPending.value).toBe(false)
+      expect(copied.value).toBe(false)
+    })
+
+    it('should keep copyPending true while a newer overlapping async copy is still pending', async () => {
+      let resolveFirst!: (val: string) => void
+      let resolveSecond!: (val: string) => void
+      const { copy, text, copyPending } = useClipboard()
+
+      const first = copy(() => new Promise<string>((r) => {
+        resolveFirst = r
+      }))
+      const second = copy(() => new Promise<string>((r) => {
+        resolveSecond = r
+      }))
+      expect(copyPending.value).toBe(true)
+
+      resolveFirst('stale')
+      await first
+      expect(copyPending.value).toBe(true)
+
+      resolveSecond('fresh')
+      await second
+      expect(copyPending.value).toBe(false)
+      expect(text.value).toBe('fresh')
     })
 
     it.todo('should read from legacy clipboard')
   })
 
   describe('with permissions', () => {
+    it('should skip legacy fallback when a superseded clipboard.write rejects', async () => {
+      let rejectFirst!: (reason?: unknown) => void
+      const write = vi.fn<Clipboard['write']>()
+        .mockImplementationOnce(() => new Promise<void>((_, reject) => {
+          rejectFirst = reject
+        }))
+        .mockResolvedValueOnce()
+
+      const customNavigator = {
+        clipboard: {
+          write,
+          readText: vi.fn(),
+        },
+      } as unknown as Navigator
+
+      const writePermission = usePermission('clipboard-write')
+      const { copy, text, copied, copyPending } = useClipboard({ navigator: customNavigator })
+      await vi.waitFor(() => {
+        expect(writePermission.value).toBeDefined()
+      })
+      await Promise.resolve()
+
+      const execCommandSpy = vi.spyOn(document, 'execCommand')
+      try {
+        const first = copy('stale')
+        const second = copy('fresh')
+        await second
+
+        expect(write).toHaveBeenCalledTimes(2)
+        expect(text.value).toBe('fresh')
+        expect(copied.value).toBe(true)
+        expect(copyPending.value).toBe(false)
+
+        rejectFirst(new Error('clipboard write failed'))
+        await first
+
+        expect(text.value).toBe('fresh')
+        expect(execCommandSpy).not.toHaveBeenCalled()
+      }
+      finally {
+        execCommandSpy.mockRestore()
+      }
+    })
+
+    it('should not re-invoke a superseded async source when clipboard.write rejects', async () => {
+      let rejectFirst!: (reason?: unknown) => void
+      const write = vi.fn<Clipboard['write']>()
+        .mockImplementationOnce(() => new Promise<void>((_, reject) => {
+          rejectFirst = reject
+        }))
+        .mockResolvedValueOnce()
+
+      const customNavigator = {
+        clipboard: {
+          write,
+          readText: vi.fn(),
+        },
+      } as unknown as Navigator
+
+      const writePermission = usePermission('clipboard-write')
+      const { copy, text, copyPending } = useClipboard({ navigator: customNavigator })
+      await vi.waitFor(() => {
+        expect(writePermission.value).toBeDefined()
+      })
+      await Promise.resolve()
+
+      const staleSource = vi.fn(async () => 'stale')
+      const first = copy(staleSource)
+      const second = copy('fresh')
+      await second
+
+      expect(write).toHaveBeenCalledTimes(2)
+      expect(staleSource).toHaveBeenCalledTimes(1)
+      expect(text.value).toBe('fresh')
+
+      rejectFirst(new Error('clipboard write failed'))
+      await first
+
+      expect(staleSource).toHaveBeenCalledTimes(1)
+      expect(text.value).toBe('fresh')
+      expect(copyPending.value).toBe(false)
+    })
+
+    it('should not overwrite text when a superseded async source resolves late', async () => {
+      let resolveFirst!: (val: string) => void
+      const write = vi.fn<Clipboard['write']>(async (items) => {
+        await items[0].getType('text/plain')
+      })
+
+      const customNavigator = {
+        clipboard: {
+          write,
+          readText: vi.fn(),
+        },
+      } as unknown as Navigator
+
+      const writePermission = usePermission('clipboard-write')
+      const { copy, text, copyPending } = useClipboard({ navigator: customNavigator })
+      await vi.waitFor(() => {
+        expect(writePermission.value).toBeDefined()
+      })
+      await Promise.resolve()
+
+      const first = copy(() => new Promise<string>((r) => {
+        resolveFirst = r
+      }))
+      const second = copy('fresh')
+      await second
+      expect(write).toHaveBeenCalledTimes(2)
+      expect(text.value).toBe('fresh')
+
+      resolveFirst('stale')
+      await first
+      expect(text.value).toBe('fresh')
+      expect(copyPending.value).toBe(false)
+    })
+
     // todo: mock navigator permissions
     it.todo('should write to clipboard')
 
