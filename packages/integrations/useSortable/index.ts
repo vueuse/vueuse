@@ -137,8 +137,10 @@ export function insertNodeAt(
   element: Element,
   index: number,
 ) {
-  const refElement = parentElement.children[index]
-  parentElement.insertBefore(element, refElement)
+  const { children } = parentElement
+  // At the end of the list, insert before any trailing Vue fragment anchor.
+  const reference = children[index] ?? children[index - 1]?.nextSibling ?? null
+  parentElement.insertBefore(element, reference)
 }
 
 /**
@@ -157,7 +159,8 @@ export function moveArrayElement<T>(
   to: number,
   e: Sortable.SortableEvent | null = null,
 ): void {
-  if (e != null) {
+  // Leave an item already in place between Vue's fragment anchors.
+  if (e != null && e.from.children[from] !== e.item) {
     removeNode(e.item)
     insertNodeAt(e.from, e.item, from)
   }
