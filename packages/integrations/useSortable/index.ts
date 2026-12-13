@@ -159,7 +159,8 @@ export function moveArrayElement<T>(
   to: number,
   e: Sortable.SortableEvent | null = null,
 ): void {
-  if (e != null) {
+  // Leave an item already in place between Vue's fragment anchors.
+  if (e != null && e.from.children[from] !== e.item) {
     removeNode(e.item)
     insertNodeAt(e.from, e.item, from)
   }

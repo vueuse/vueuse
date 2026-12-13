@@ -7,10 +7,11 @@ import { useSortable } from './index'
 
 describe('useSortable', () => {
   it.each([
-    { from: 2, order: ['3', '1', '2', '4'] },
-    { from: 1, order: ['2', '1', '3', '4'] },
-  ])('keeps an appended item last after moving item $from', async ({ from, order }) => {
-    const items = shallowRef(['1', '2', '3'])
+    { initial: ['1', '2', '3'], from: 2, order: ['3', '1', '2', '4'] },
+    { initial: ['1', '2', '3'], from: 1, order: ['2', '1', '3', '4'] },
+    { initial: ['1'], from: 0, order: ['1', '2'] },
+  ])('keeps an appended item last after moving item $from', async ({ initial, from, order }) => {
+    const items = shallowRef(initial)
     const wrapper = mount(defineComponent({
       template: '<ul ref="el"><li v-for="(item, index) in items" :key="index">{{ item }}</li></ul>',
       setup() {
@@ -52,7 +53,7 @@ describe('useSortable', () => {
       await wrapper.vm.$nextTick()
       await wrapper.vm.$nextTick()
 
-      items.value = [...items.value, '4']
+      items.value = [...items.value, String(initial.length + 1)]
       await wrapper.vm.$nextTick()
 
       expect(items.value).toEqual(order)
