@@ -71,6 +71,27 @@ describe('useClipboard', () => {
       expect(text.value).toBe('fresh')
     })
 
+    it('should not mark copied when legacy async source resolves to nullish', async () => {
+      const { copy, text, copied, copyPending } = useClipboard()
+      const execCommandSpy = vi.spyOn(document, 'execCommand')
+      try {
+        await copy(async () => undefined)
+        expect(execCommandSpy).not.toHaveBeenCalled()
+        expect(text.value).toBe('')
+        expect(copied.value).toBe(false)
+        expect(copyPending.value).toBe(false)
+
+        await copy(async () => null as unknown as string)
+        expect(execCommandSpy).not.toHaveBeenCalled()
+        expect(text.value).toBe('')
+        expect(copied.value).toBe(false)
+        expect(copyPending.value).toBe(false)
+      }
+      finally {
+        execCommandSpy.mockRestore()
+      }
+    })
+
     it.todo('should read from legacy clipboard')
   })
 

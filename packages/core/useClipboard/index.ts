@@ -104,11 +104,13 @@ export function useClipboard(options: UseClipboardOptions<MaybeRefOrGetter<strin
       copyPending.value = true
       try {
         let useLegacy = !(isClipboardApiSupported.value && isAllowed(permissionWrite.value))
+        let didCopy = false
 
         if (!useLegacy) {
           try {
             const clipboardItem = createClipboardItem(resolvedValue, copyId)
             await navigator!.clipboard.write([clipboardItem])
+            didCopy = true
           }
           catch {
             useLegacy = true
@@ -119,6 +121,7 @@ export function useClipboard(options: UseClipboardOptions<MaybeRefOrGetter<strin
           if (typeof resolvedValue === 'string') {
             text.value = resolvedValue
             legacyCopy(resolvedValue)
+            didCopy = true
           }
           else {
             // For async functions in legacy mode, resolve and copy
@@ -126,11 +129,12 @@ export function useClipboard(options: UseClipboardOptions<MaybeRefOrGetter<strin
             if (resolvedText != null && copyId === lastCopyId) {
               text.value = resolvedText
               legacyCopy(resolvedText)
+              didCopy = true
             }
           }
         }
 
-        if (copyId === lastCopyId) {
+        if (didCopy && copyId === lastCopyId) {
           copied.value = true
           timeout.start()
         }
