@@ -33,7 +33,7 @@ allowBuilds:
   electron: false
   esbuild: false
   msw: false
-  pnpm: false
+  pnpm: true
   protobufjs: false
   simple-git-hooks: false
 
