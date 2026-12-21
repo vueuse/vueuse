@@ -37,7 +37,7 @@ export const team: TeamMember[] = [
     twitter: 'antfu7',
     bluesky: 'antfu.me',
     sponsors: true,
-    description: 'A fanatical open sourceror<br>Core team member of Vite & Vue<br>Working at NuxtLabs',
+    description: 'A fanatical open sourceror<br>Core team member of Vite & Vue<br>Working at Vercel',
     packages: ['core'],
   },
   {
