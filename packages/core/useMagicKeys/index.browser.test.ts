@@ -103,6 +103,28 @@ describe('useMagicKeys', () => {
     expect(current).toStrictEqual(new Set(['v']))
   })
 
+  it('single separator characters as literal keys', () => {
+    const keys = useMagicKeys({ target })
+    const minus = keys['-']
+    const plus = keys['+']
+    const underscore = keys._
+
+    dispatchKeyboardEvent({ target, key: '-' })
+    expect(minus.value).toBe(true)
+    expect(plus.value).toBe(false)
+    expect(underscore.value).toBe(false)
+
+    dispatchKeyboardEvent({ target, key: '+' })
+    expect(plus.value).toBe(true)
+
+    dispatchKeyboardEvent({ target, key: '_' })
+    expect(underscore.value).toBe(true)
+
+    dispatchKeyboardEvent({ target, eventType: 'keyup', key: '-' })
+    expect(minus.value).toBe(false)
+    expect(plus.value).toBe(true)
+  })
+
   it('current return value', async () => {
     const { v, current } = useMagicKeys({ target })
     expect(v.value).toBe(false)
