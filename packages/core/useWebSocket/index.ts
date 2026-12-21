@@ -1,8 +1,8 @@
 import type { AnyFn, Fn, TimerHandle } from '@vueuse/shared'
-import type { MaybeRefOrGetter, Ref, ShallowRef } from 'vue'
+import type { MaybeRefOrGetter, ShallowRef } from 'vue'
 import type { ConfigurableScheduler } from '../_configurable'
 import { isClient, isWorker, toRef, tryOnScopeDispose, useIntervalFn } from '@vueuse/shared'
-import { ref as deepRef, shallowRef, toValue, watch } from 'vue'
+import { shallowRef, toValue, watch } from 'vue'
 import { useEventListener } from '../useEventListener'
 
 export type WebSocketStatus = 'OPEN' | 'CONNECTING' | 'CLOSED'
@@ -33,14 +33,6 @@ export interface UseWebSocketOptions {
      * Response message for the heartbeat, if undefined the message will be used
      */
     responseMessage?: MaybeRefOrGetter<WebSocketHeartbeatMessage>
-
-    /**
-     * Interval, in milliseconds
-     *
-     * @deprecated Please use `scheduler` option instead
-     * @default 1000
-     */
-    interval?: number
 
     /**
      * Heartbeat response timeout, in milliseconds
@@ -114,7 +106,7 @@ export interface UseWebSocketReturn<T> {
    * Reference to the latest data received via the websocket,
    * can be watched to respond to incoming messages
    */
-  data: Ref<T | null>
+  data: ShallowRef<T | null>
 
   /**
    * The current websocket status, can be only one of:
@@ -144,25 +136,13 @@ export interface UseWebSocketReturn<T> {
   /**
    * Reference to the WebSocket instance.
    */
-  ws: Ref<WebSocket | undefined>
+  ws: ShallowRef<WebSocket | undefined>
 }
 
 function resolveNestedOptions<T>(options: T | true): T {
   if (options === true)
     return {} as T
   return options
-}
-
-function getDefaultScheduler(options: Extract<UseWebSocketOptions['heartbeat'], { interval?: number }>) {
-  if ('interval' in options) {
-    const {
-      interval = 1000,
-    } = options
-
-    return (cb: AnyFn) => useIntervalFn(cb, interval, { immediate: false })
-  }
-
-  return (cb: AnyFn) => useIntervalFn(cb, 1000, { immediate: false })
 }
 
 /**
@@ -186,9 +166,9 @@ export function useWebSocket<Data = any>(
     protocols = [],
   } = options
 
-  const data: Ref<Data | null> = deepRef(null)
+  const data = shallowRef<Data | null>(null)
   const status = shallowRef<WebSocketStatus>('CLOSED')
-  const wsRef = deepRef<WebSocket | undefined>()
+  const wsRef = shallowRef<WebSocket | undefined>()
   const urlRef = toRef(url)
 
   let heartbeatPause: Fn | undefined
@@ -232,6 +212,7 @@ export function useWebSocket<Data = any>(
     heartbeatPause?.()
     wsRef.value.close(code, reason)
     wsRef.value = undefined
+    status.value = 'CLOSED'
   }
 
   const send = (data: string | ArrayBuffer | Blob, useBuffer = true) => {
@@ -254,6 +235,9 @@ export function useWebSocket<Data = any>(
     status.value = 'CONNECTING'
 
     ws.onopen = () => {
+      if (wsRef.value !== ws)
+        return
+
       status.value = 'OPEN'
       retried = 0
       onConnected?.(ws!)
@@ -262,9 +246,13 @@ export function useWebSocket<Data = any>(
     }
 
     ws.onclose = (ev) => {
-      status.value = 'CLOSED'
-      resetHeartbeat()
-      heartbeatPause?.()
+      if (wsRef.value === ws)
+        status.value = 'CLOSED'
+
+      if (!wsRef.value || wsRef.value === ws) {
+        resetHeartbeat()
+        heartbeatPause?.()
+      }
       onDisconnected?.(ws, ev)
 
       if (!explicitlyClosed && options.autoReconnect && (wsRef.value == null || ws === wsRef.value)) {
@@ -274,11 +262,11 @@ export function useWebSocket<Data = any>(
           onFailed,
         } = resolveNestedOptions(options.autoReconnect)
 
-        const checkRetires = typeof retries === 'function'
+        const checkRetries = typeof retries === 'function'
           ? retries
           : () => typeof retries === 'number' && (retries < 0 || retried < retries)
 
-        if (checkRetires(retried)) {
+        if (checkRetries(retried)) {
           retried += 1
           const delayTime = typeof delay === 'function' ? delay(retried) : delay
           retryTimeout = setTimeout(_init, delayTime)
@@ -294,6 +282,9 @@ export function useWebSocket<Data = any>(
     }
 
     ws.onmessage = (e: MessageEvent) => {
+      if (wsRef.value !== ws)
+        return
+
       if (options.heartbeat) {
         resetHeartbeat()
         const {
@@ -312,7 +303,7 @@ export function useWebSocket<Data = any>(
   if (options.heartbeat) {
     const {
       message = DEFAULT_PING_MESSAGE,
-      scheduler = getDefaultScheduler(resolveNestedOptions(options.heartbeat)),
+      scheduler = (cb: AnyFn) => useIntervalFn(cb, 1000, { immediate: false }),
       pongTimeout = 1000,
     } = resolveNestedOptions(options.heartbeat)
 
