@@ -18,8 +18,11 @@ const targetIsVisible = shallowRef(false)
 
 const { stop } = useIntersectionObserver(
   target,
-  ([entry], observerElement) => {
-    targetIsVisible.value = entry?.isIntersecting || false
+  (entries) => {
+    for (const entry of entries) {
+      if (entry.target === target.value)
+        targetIsVisible.value = entry.isIntersecting
+    }
   },
 )
 </script>
@@ -30,6 +33,8 @@ const { stop } = useIntersectionObserver(
   </div>
 </template>
 ```
+
+The callback receives all entries generated since the previous invocation. When observing multiple targets, use `entry.target` to associate each entry with its element instead of relying on the first entry.
 
 ### Controls and cleanup
 

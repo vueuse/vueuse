@@ -14,8 +14,11 @@ const rootMargin = computed(() => `${rootMarginTop.value || 0}px ${rootMarginRig
 
 const { isActive, pause, resume } = useIntersectionObserver(
   target,
-  ([entry]) => {
-    isVisible.value = entry?.isIntersecting || false
+  (entries) => {
+    for (const entry of entries) {
+      if (entry.target === target.value)
+        isVisible.value = entry.isIntersecting
+    }
   },
   { root, rootMargin },
 )
