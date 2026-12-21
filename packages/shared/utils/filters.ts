@@ -247,8 +247,22 @@ export function throttleFilter(...args: any[]) {
     }
     if (elapsed > duration) {
       lastExec = Date.now()
-      if (leading || !isLeading)
+      if (leading || !isLeading) {
         invoke()
+      }
+      else if (trailing) {
+        // Leading edge is disabled, so schedule the trailing invocation
+        // instead of dropping a lone call in this window.
+        lastValue = new Promise((resolve, reject) => {
+          lastRejector = rejectOnCancel ? reject : resolve
+          timer = setTimeout(() => {
+            lastExec = Date.now()
+            isLeading = true
+            resolve(invoke())
+            clear()
+          }, duration)
+        })
+      }
     }
     else if (trailing) {
       lastValue = new Promise((resolve, reject) => {
