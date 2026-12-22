@@ -26,7 +26,7 @@ You can also pass a 3rd parameter to this, with a maximum wait time, similar to 
 ```ts
 import { useDebounceFn, useEventListener } from '@vueuse/core'
 
-// If no invokation after 5000ms due to repeated input,
+// If no invocation after 5000ms due to repeated input,
 // the function will be called anyway.
 const debouncedFn = useDebounceFn(() => {
   // do something

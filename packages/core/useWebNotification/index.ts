@@ -86,7 +86,7 @@ export interface UseWebNotificationOptions extends ConfigurableWindow, WebNotifi
   /**
    * Request for permissions onMounted if it's not granted.
    *
-   * Can be disabled and calling `ensurePermissions` to grant afterwords.
+   * Can be disabled and calling `ensurePermissions` to grant afterwards.
    *
    * @default true
    */
