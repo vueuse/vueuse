@@ -23,7 +23,7 @@
     "resolveJsonModule": true,
     "types": [
       "@types/web-bluetooth",
-      "vite-plugin-pwa/vue",
+      "@unplugin-pwa/core/vue",
       "vitest",
       "vitest-browser-vue"
     ],
