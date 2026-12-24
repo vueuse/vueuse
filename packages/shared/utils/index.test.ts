@@ -7,6 +7,7 @@ import {
   objectOmit,
   objectPick,
   promiseTimeout,
+  pxValue,
 } from './general'
 import {
   assert,
@@ -35,6 +36,15 @@ describe('utils', () => {
     expect(increaseWithUnit('0.5vw', 1.5)).toEqual('2vw')
     expect(increaseWithUnit('100 %', 10)).toEqual('110 %')
     expect(increaseWithUnit('var(--cool)', -5)).toEqual('var(--cool)')
+  })
+
+  it('pxValue', () => {
+    expect(pxValue('640px')).toEqual(640)
+    expect(pxValue('40rem')).toEqual(640)
+    // In a media query, `em` is relative to the initial font size, like `rem`
+    expect(pxValue('40em')).toEqual(640)
+    expect(pxValue('2.5em')).toEqual(40)
+    expect(pxValue('40EM')).toEqual(640)
   })
 
   it('objectPick', () => {
