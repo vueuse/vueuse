@@ -1427,6 +1427,21 @@ export interface UseWakeLockReturn extends Supportable {
   forceRequest: (_: WakeLockType) => Promise<void>;
   release: () => Promise<void>;
 }
+export interface UseWebLockOptions extends ConfigurableNavigator {}
+export interface UseWebLockRequestOptions {
+  mode?: 'shared' | 'exclusive';
+  ifAvailable?: boolean;
+  steal?: boolean;
+  signal?: AbortSignal;
+  releaseOnDispose?: boolean;
+}
+export interface UseWebLockReturn extends Supportable {
+  hasLock: ComputedRef<boolean>;
+  request: {
+    <T>(_: UseWebLockCallback<T>): Promise<UseWebLockResult<Awaited<T>>>;
+    <T>(_: UseWebLockRequestOptions, _: UseWebLockCallback<T>): Promise<UseWebLockResult<Awaited<T>>>;
+  };
+}
 export interface UseWebMCPOptions<Args, Result> extends ConfigurableDocument {
   name: MaybeRefOrGetter<string>;
   description: MaybeRefOrGetter<string>;
@@ -1740,6 +1755,15 @@ export type UseTitleOptionsBase = {
 export type UseTitleReturn = ComputedRef<string | null | undefined> | Ref<string | null | undefined>;
 export type UseVirtualListOptions = UseHorizontalVirtualListOptions | UseVerticalVirtualListOptions;
 export type UseWakeLockOptions = ConfigurableNavigator & ConfigurableDocument;
+export type UseWebLockCallback<T> = (_: AbortSignal) => T;
+export type UseWebLockResult<T> = {
+  result: T;
+  unlockReason: 'success';
+} | {
+  result: undefined;
+  unlockReason: Exclude<UseWebLockUnlockReason, 'success'>;
+};
+export type UseWebLockUnlockReason = 'success' | 'not-available' | 'stolen' | 'scope-disposed';
 export type VueInstance = ComponentPublicInstance;
 export type WebSocketHeartbeatMessage = string | ArrayBuffer | Blob;
 export type WebSocketStatus = 'OPEN' | 'CONNECTING' | 'CLOSED';
@@ -2045,6 +2069,7 @@ export declare function useVModel<P extends object, K extends keyof P, Name exte
 export declare function useVModels<P extends object, Name extends string>(_: P, _?: (_: Name, ..._: any[]) => void, _?: UseVModelOptions<any, true>): ToRefs<P>;
 export declare function useVModels<P extends object, Name extends string>(_: P, _?: (_: Name, ..._: any[]) => void, _?: UseVModelOptions<any, false>): ToRefs<P>;
 export declare function useWakeLock(_?: UseWakeLockOptions): UseWakeLockReturn;
+export declare function useWebLock(_: MaybeRefOrGetter<string>, _?: UseWebLockOptions): UseWebLockReturn;
 export declare function useWebMCP<Args = Record<string, any>, Result = unknown>(_: UseWebMCPOptions<Args, Result>): UseWebMCPReturn;
 export declare function useWebNotification(_?: UseWebNotificationOptions): UseWebNotificationReturn;
 export declare function useWebSocket<Data = any>(_: MaybeRefOrGetter<string | URL | undefined>, _?: UseWebSocketOptions): UseWebSocketReturn<Data>;
