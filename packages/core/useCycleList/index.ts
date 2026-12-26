@@ -1,6 +1,6 @@
 import type { MaybeRef, MaybeRefOrGetter, ShallowRef, WritableComputedRef } from 'vue'
 import { toRef } from '@vueuse/shared'
-import { computed, shallowRef, toValue, watch } from 'vue'
+import { computed, isRef, shallowRef, toValue, watch } from 'vue'
 
 export interface UseCycleListOptions<T> {
   /**
@@ -70,8 +70,10 @@ export function useCycleList<T>(list: MaybeRefOrGetter<T[]>, options?: UseCycleL
 
   function getInitialValue() {
     const initialValue = options?.initialValue
+    const value = isRef(initialValue) ? initialValue.value : initialValue
+
     // `null` is a valid item, only `undefined` means "not provided"
-    return toValue(initialValue === undefined ? toValue<T[]>(list)[0] : initialValue)
+    return value === undefined ? toValue(toValue<T[]>(list)[0]) : value
   }
 
   watch(listRef, () => set(index.value))
