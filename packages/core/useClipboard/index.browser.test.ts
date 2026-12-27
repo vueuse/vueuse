@@ -1,5 +1,5 @@
 import { useClipboard, usePermission } from '@vueuse/core'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 describe('useClipboard', () => {
   it('should be be supported', () => {
@@ -31,6 +31,34 @@ describe('useClipboard', () => {
 
       expect(text.value).toBe('async text')
       expect(copied.value).toBe(true)
+    })
+
+    it('should provide the fallback text when a modal dialog blocks textarea focus', async () => {
+      const dialog = document.createElement('dialog')
+      document.body.appendChild(dialog)
+      const createCopyEvent = () => new ClipboardEvent('copy', {
+        bubbles: true,
+        cancelable: true,
+        clipboardData: new DataTransfer(),
+      })
+      const event = createCopyEvent()
+      const command = vi.spyOn(document, 'execCommand').mockImplementation(() => !dialog.dispatchEvent(event))
+
+      try {
+        dialog.showModal()
+        const { copy } = useClipboard({ legacy: true, navigator: {} as Navigator })
+        await copy('inside dialog')
+        expect(event.clipboardData?.getData('text/plain')).toBe('inside dialog')
+
+        const nextCopy = createCopyEvent()
+        dialog.dispatchEvent(nextCopy)
+        expect(nextCopy.defaultPrevented).toBe(false)
+      }
+      finally {
+        command.mockRestore()
+        dialog.close()
+        dialog.remove()
+      }
     })
 
     it.todo('should read from legacy clipboard')
