@@ -48,6 +48,7 @@ export function useWakeLock(options: UseWakeLockOptions = {}): UseWakeLockReturn
   const documentVisibility = useDocumentVisibility({ document })
   const isSupported = useSupported(() => navigator && 'wakeLock' in navigator)
   const isActive = computed(() => !!sentinel.value && documentVisibility.value === 'visible')
+  let requestId = 0
 
   if (isSupported.value) {
     useEventListener(sentinel, 'release', () => {
@@ -64,10 +65,19 @@ export function useWakeLock(options: UseWakeLockOptions = {}): UseWakeLockReturn
   }
 
   async function forceRequest(type: WakeLockType) {
-    await sentinel.value?.release()
-    sentinel.value = isSupported.value
-      ? await (navigator as NavigatorWithWakeLock).wakeLock.request(type)
-      : null
+    const id = ++requestId
+    const previous = sentinel.value
+    sentinel.value = null
+    await previous?.release()
+
+    if (id !== requestId || !isSupported.value)
+      return
+
+    const acquired = await (navigator as NavigatorWithWakeLock).wakeLock.request(type)
+    if (id === requestId)
+      sentinel.value = acquired
+    else
+      await acquired.release()
   }
 
   async function request(type: WakeLockType) {
@@ -78,6 +88,7 @@ export function useWakeLock(options: UseWakeLockOptions = {}): UseWakeLockReturn
   }
 
   async function release() {
+    ++requestId
     requestedType.value = false
     const s = sentinel.value
     sentinel.value = null
