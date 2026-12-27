@@ -336,4 +336,156 @@ describe('useWakeLock Browser', () => {
       await Promise.allSettled([sentinel.release(), wakeLock.release()])
     }
   })
+
+  it.each(['release', 'unmount'] as const)('retries a rejected previous release on %s', async (cleanup) => {
+    const { mockNavigator, sentinel, nativeRequest } = createMockNavigator()
+    const error = new Error('Previous release failed')
+    let wakeLock!: UseWakeLockReturn
+    const wrapper = mount(defineComponent({
+      setup() {
+        wakeLock = useWakeLock({ navigator: mockNavigator })
+        return () => null
+      },
+    }))
+
+    try {
+      await wakeLock.request('screen')
+      sentinel.release.mockRejectedValueOnce(error)
+      await expect(wakeLock.forceRequest('screen')).rejects.toBe(error)
+      expect(sentinel.released).toBe(false)
+      expect(nativeRequest).toHaveBeenCalledOnce()
+
+      if (cleanup === 'unmount') {
+        wrapper.unmount()
+        await flushPromises()
+      }
+      else {
+        await wakeLock.release()
+      }
+
+      expect(sentinel.released).toBe(true)
+      expect(sentinel.release).toHaveBeenCalledTimes(2)
+      expect(wakeLock.sentinel.value).toBeNull()
+      expect(nativeRequest).toHaveBeenCalledOnce()
+    }
+    finally {
+      wrapper.unmount()
+      await wakeLock.release()
+      await sentinel.release()
+    }
+  })
+
+  it('propagates public release errors and retries once across concurrent cleanup calls', async () => {
+    const { mockNavigator, sentinel, nativeRequest } = createMockNavigator()
+    const error = new Error('Public release failed')
+    const wakeLock = useWakeLock({ navigator: mockNavigator })
+
+    try {
+      await wakeLock.request('screen')
+      sentinel.release.mockRejectedValueOnce(error)
+      await expect(wakeLock.release()).rejects.toBe(error)
+      expect(sentinel.released).toBe(false)
+      expect(sentinel.release).toHaveBeenCalledOnce()
+
+      await Promise.all([wakeLock.release(), wakeLock.release()])
+      expect(sentinel.released).toBe(true)
+      expect(sentinel.release).toHaveBeenCalledTimes(2)
+      expect(wakeLock.sentinel.value).toBeNull()
+      expect(nativeRequest).toHaveBeenCalledOnce()
+    }
+    finally {
+      await wakeLock.release()
+      await sentinel.release()
+    }
+  })
+
+  it('retains multiple failed old releases without disturbing a newer lock', async () => {
+    const { mockNavigator, sentinel: first, nativeRequest } = createMockNavigator()
+    const second = new MockWakeLockSentinel()
+    const current = new MockWakeLockSentinel()
+    const releases = [Promise.withResolvers<void>(), Promise.withResolvers<void>()]
+    const errors = [new Error('First release failed'), new Error('Second release failed')]
+    const wakeLock = useWakeLock({ navigator: mockNavigator })
+    nativeRequest.mockResolvedValueOnce(first).mockResolvedValueOnce(second).mockResolvedValueOnce(current)
+    first.release.mockReturnValueOnce(releases[0].promise)
+    second.release.mockReturnValueOnce(releases[1].promise)
+    const outcomes: Promise<unknown>[] = []
+
+    try {
+      await wakeLock.request('screen')
+      await flushPromises()
+      outcomes.push(wakeLock.forceRequest('screen').catch(error => error))
+      await flushPromises()
+      await wakeLock.request('screen')
+      await flushPromises()
+      outcomes.push(wakeLock.forceRequest('screen').catch(error => error))
+      await flushPromises()
+      await wakeLock.request('screen')
+      await flushPromises()
+
+      releases.forEach((gate, i) => gate.reject(errors[i]))
+      expect(await Promise.all(outcomes)).toEqual(errors)
+      first.dispatchEvent(new Event('release'))
+      second.dispatchEvent(new Event('release'))
+      await flushPromises()
+
+      expect(wakeLock.sentinel.value).toBe(current)
+      expect(wakeLock.isActive.value).toBe(true)
+      expect(current.release).not.toHaveBeenCalled()
+      expect(first.release).toHaveBeenCalledOnce()
+      expect(second.release).toHaveBeenCalledOnce()
+      expect(nativeRequest).toHaveBeenCalledTimes(3)
+
+      await wakeLock.release()
+      expect(first.released).toBe(true)
+      expect(second.released).toBe(true)
+      expect(first.release).toHaveBeenCalledTimes(2)
+      expect(second.release).toHaveBeenCalledTimes(2)
+      expect(current.release).toHaveBeenCalledOnce()
+      expect(wakeLock.sentinel.value).toBeNull()
+    }
+    finally {
+      releases.forEach(gate => gate.resolve())
+      await Promise.all(outcomes)
+      await wakeLock.release()
+      await Promise.all([first.release(), second.release(), current.release()])
+    }
+  })
+
+  it('retains a rejected late cleanup alongside a newer active lock', async () => {
+    const { mockNavigator, sentinel: old, nativeRequest } = createMockNavigator()
+    const current = new MockWakeLockSentinel()
+    const pending = Promise.withResolvers<WakeLockSentinel>()
+    const error = new Error('Late cleanup failed')
+    const wakeLock = useWakeLock({ navigator: mockNavigator })
+    nativeRequest.mockReturnValueOnce(pending.promise).mockResolvedValueOnce(current)
+    old.release.mockRejectedValueOnce(error)
+    const acquisition = wakeLock.request('screen')
+    const outcome = acquisition.catch(reason => reason)
+
+    try {
+      await flushPromises()
+      await wakeLock.release()
+      await wakeLock.request('screen')
+      pending.resolve(old)
+      expect(await outcome).toBe(error)
+      expect(wakeLock.sentinel.value).toBe(current)
+      expect(current.release).not.toHaveBeenCalled()
+      expect(old.released).toBe(false)
+      expect(old.release).toHaveBeenCalledOnce()
+      expect(nativeRequest).toHaveBeenCalledTimes(2)
+
+      await wakeLock.release()
+      expect(old.released).toBe(true)
+      expect(old.release).toHaveBeenCalledTimes(2)
+      expect(current.release).toHaveBeenCalledOnce()
+      expect(wakeLock.sentinel.value).toBeNull()
+    }
+    finally {
+      pending.resolve(old)
+      await outcome
+      await wakeLock.release()
+      await Promise.all([old.release(), current.release()])
+    }
+  })
 })
