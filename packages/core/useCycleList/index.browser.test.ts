@@ -117,15 +117,20 @@ describe('useCycleList', () => {
     expect(index.value).toBe(0)
   })
 
-  it('selects a function as the initial value without calling it or the first item', () => {
+  it('selects explicit and fallback function values without calling them', () => {
     const first = vi.fn()
     const second = vi.fn()
-    const { state, index } = useCycleList([first, second], { initialValue: second })
+    const list = [first, undefined, second]
 
-    expect(second).not.toHaveBeenCalled()
+    const explicit = useCycleList(list, { initialValue: second })
+    const fallback = useCycleList(list, { initialValue: deepRef(undefined) })
+
     expect(first).not.toHaveBeenCalled()
-    expect(state.value).toBe(second)
-    expect(index.value).toBe(1)
+    expect(second).not.toHaveBeenCalled()
+    expect(explicit.state.value).toBe(second)
+    expect(explicit.index.value).toBe(2)
+    expect(fallback.state.value).toBe(first)
+    expect(fallback.index.value).toBe(0)
   })
 
   describe('when list empty', () => {

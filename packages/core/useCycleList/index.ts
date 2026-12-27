@@ -73,7 +73,7 @@ export function useCycleList<T>(list: MaybeRefOrGetter<T[]>, options?: UseCycleL
     const value = isRef(initialValue) ? initialValue.value : initialValue
 
     // `null` is a valid item, only `undefined` means "not provided"
-    return value === undefined ? toValue(toValue<T[]>(list)[0]) : value
+    return value === undefined ? toValue<T[]>(list)[0] : value
   }
 
   watch(listRef, () => set(index.value))
