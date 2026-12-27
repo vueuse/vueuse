@@ -6,7 +6,7 @@ category: '@Integrations'
 
 Reactive wrapper for [`change-case`](https://github.com/blakeembrey/change-case).
 
-Subsitutes `useCamelCase`, `usePascalCase`, `useSnakeCase`, `useSentenceCase`, `useCapitalize`, etc.
+Substitutes `useCamelCase`, `usePascalCase`, `useSnakeCase`, `useSentenceCase`, `useCapitalize`, etc.
 
 ## Install
 
