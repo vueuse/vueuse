@@ -104,15 +104,18 @@ describe('vOnKeyStroke', () => {
 })
 
 describe('vOnKeyStrokeVapor', () => {
-  it('should listen and dispose with the Vapor component scope', async () => {
+  it('should filter keys by the Vapor argument and dispose with the component scope', async () => {
     const onUpdate = vi.fn()
     const element = document.createElement('div')
     const scope = effectScope()
 
     scope.run(() => {
-      vOnKeyStrokeVapor(element, () => onUpdate, 'a')
+      vOnKeyStrokeVapor(element, () => onUpdate, () => 'a')
     })
     await nextTick()
+
+    element.dispatchEvent(new KeyboardEvent('keydown', { key: 'b' }))
+    expect(onUpdate).not.toHaveBeenCalled()
 
     element.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }))
     await nextTick()

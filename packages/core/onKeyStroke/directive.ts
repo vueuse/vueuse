@@ -36,5 +36,5 @@ export const vOnKeyStroke = createDisposableDirective<
 )
 
 export const vOnKeyStrokeVapor: VaporDirective<HTMLElement, BindingValue, never, string> = (el, value, argument) => {
-  setupOnKeyStroke(el, value!(), argument)
+  setupOnKeyStroke(el, value!(), argument?.())
 }
