@@ -14,7 +14,6 @@ on:
   merge_group: {}
 
 permissions:
-  id-token: write
   contents: read
 
 jobs:
@@ -46,6 +45,10 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+      contents: read
 
     strategy:
       matrix:

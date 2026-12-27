@@ -1,35 +1,64 @@
 name: Publish Package
 
 permissions:
-  id-token: write
-  contents: write
+  contents: read
 
 # Releases are cut with `nr release` (bumpp --pr), which opens a `release/*`
-# pull request. Merging that PR tags the merge commit and publishes from here.
+# pull request. Once merged to `main`, this workflow detects the new untagged
+# version in `package.json`, tags the commit, and publishes from the protected
+# `production` environment.
 on:
-  pull_request:
-    types:
-      - closed
+  push:
     branches:
       - main
+    paths:
+      - package.json
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
 
 jobs:
-  publish-npm:
-    # Only merged `release/*` pull requests that originate from this repository.
-    # The same-repo check is essential: a fork can name its branch `release/*`
-    # too, and this job runs with publishing credentials.
-    if: >-
-      github.event.pull_request.merged == true &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      startsWith(github.event.pull_request.head.ref, 'release/')
-
+  check:
     runs-on: ubuntu-latest
+    outputs:
+      should_publish: ${{ steps.check.outputs.should_publish }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The merge commit is what carries the bumped version
-          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Check if version should be published
+        id: check
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG_SHA=$(git rev-parse -q --verify "refs/tags/v$VERSION^{commit}" || true)
+          if [ -z "$TAG_SHA" ]; then
+            echo "Tag v$VERSION does not exist, ready to publish."
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+          elif [ "$TAG_SHA" = "$GITHUB_SHA" ]; then
+            echo "Tag v$VERSION already points to $GITHUB_SHA, allowing retry."
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Tag v$VERSION already exists at $TAG_SHA, skipping publish."
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  publish-npm:
+    needs: check
+    if: needs.check.outputs.should_publish == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+    permissions:
+      id-token: write
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
           fetch-depth: 0
           persist-credentials: false
 
@@ -40,33 +69,39 @@ jobs:
         with:
           node-version: lts/*
           registry-url: https://registry.npmjs.org/
-          cache: pnpm
 
       - name: Read version
         id: version
-        run: echo "version=$(node -p "require('./package.json').version")" >>
-          "$GITHUB_OUTPUT"
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Create tag
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
-          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          SHA: ${{ github.sha }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/git/refs" \
-            -f ref="refs/tags/v$VERSION" \
-            -f sha="$SHA"
-          # Mirror it locally, changelogithub resolves the release from git tags
-          git tag "v$VERSION"
+          TAG_SHA=$(git rev-parse -q --verify "refs/tags/v$VERSION^{commit}" || true)
+          if [ -z "$TAG_SHA" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f ref="refs/tags/v$VERSION" \
+              -f sha="$SHA"
+            # Mirror it locally, changelogithub resolves the release from git tags
+            git tag "v$VERSION"
+          elif [ "$TAG_SHA" = "$SHA" ]; then
+            echo "Tag v$VERSION already points to $SHA."
+          else
+            echo "Tag v$VERSION points to $TAG_SHA instead of $SHA." >&2
+            exit 1
+          fi
 
       - run: npm i -g npm@latest
 
-      - run: pnpm install
+      - run: pnpm install --frozen-lockfile
 
       - run: npx changelogithub --no-group
         continue-on-error: true
         env:
-          GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - run: pnpm run update:full
 
