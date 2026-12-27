@@ -44,7 +44,7 @@ catalogs:
     '@antfu/ni': ^30.6.0
     '@iconify/json': ^2.2.553
     '@vitejs/plugin-vue': ^6.0.10
-    '@vue/compiler-sfc': ^3.6.0-rc.14
+    '@vue/compiler-sfc': ^3.6.0-rc.21
     bumpp: ^12.3.0
     chokidar: ^6.0.0
     consola: ^3.4.2
@@ -75,7 +75,7 @@ catalogs:
     unocss: ^66.12.0
     vite: ^8.3.5
     vite-plugin-inspect: ^12.1.0
-    vue: ^3.6.0-rc.14
+    vue: ^3.6.0-rc.21
     vue-tsc: ^3.3.14
   docs:
     '@shikijs/vitepress-twoslash': ^4.6.0
