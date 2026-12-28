@@ -442,7 +442,7 @@ export interface UseConfirmDialogReturn<RevealData, ConfirmData, CancelData> {
 }
 export interface UseCountdownOptions extends ConfigurableScheduler {
   onComplete?: () => void;
-  onTick?: () => void;
+  onTick?: (_: number) => void;
 }
 export interface UseCountdownReturn extends Pausable {
   remaining: ShallowRef<number>;
@@ -692,6 +692,7 @@ export interface UseFetchReturn<T> {
   patch: (_?: MaybeRefOrGetter<unknown>, _?: string) => UseFetchReturn<T> & PromiseLike<UseFetchReturn<T>>;
   head: (_?: MaybeRefOrGetter<unknown>, _?: string) => UseFetchReturn<T> & PromiseLike<UseFetchReturn<T>>;
   options: (_?: MaybeRefOrGetter<unknown>, _?: string) => UseFetchReturn<T> & PromiseLike<UseFetchReturn<T>>;
+  query: (_?: MaybeRefOrGetter<unknown>, _?: string) => UseFetchReturn<T> & PromiseLike<UseFetchReturn<T>>;
   json: <JSON = any>() => UseFetchReturn<JSON> & PromiseLike<UseFetchReturn<JSON>>;
   text: () => UseFetchReturn<string> & PromiseLike<UseFetchReturn<string>>;
   blob: () => UseFetchReturn<Blob> & PromiseLike<UseFetchReturn<Blob>>;
@@ -777,7 +778,7 @@ export interface UseIdleOptions extends ConfigurableWindow, ConfigurableEventFil
 export interface UseIdleReturn extends Stoppable {
   idle: ShallowRef<boolean>;
   lastActive: ShallowRef<number>;
-  reset: () => void;
+  reset: (_?: boolean) => void;
 }
 export interface UseImageOptions {
   src: string;
@@ -1873,7 +1874,7 @@ export declare function useElementHover(_: MaybeRefOrGetter<EventTarget | null |
 export declare function useElementOverflow(_: MaybeComputedElementRef, _?: UseElementOverflowOptions): {
   isXOverflowed: Readonly<import("vue").ShallowRef<boolean, boolean>>;
   isYOverflowed: Readonly<import("vue").ShallowRef<boolean, boolean>>;
-  stop: typeof stop;
+  stop: () => void;
   update: () => void;
 };
 export declare function useElementSize(_: MaybeComputedElementRef, _?: ElementSize, _?: UseElementSizeOptions): UseElementSizeReturn;
@@ -2016,6 +2017,7 @@ export declare function useSupported(_: () => unknown): UseSupportedReturn;
 export declare function useSwipe(_: MaybeRefOrGetter<EventTarget | null | undefined>, _?: UseSwipeOptions): UseSwipeReturn;
 export declare function useTemplateRefsList<T = Element>(): Readonly<Ref<Readonly<TemplateRefsList<T>>>>;
 export declare function useTemporalNow(_?: UseTemporalNowOptions): UseTemporalNowReturn;
+/** @deprecated */
 export declare function useTextareaAutosize(_?: UseTextareaAutosizeOptions): UseTextareaAutosizeReturn;
 export declare function useTextDirection(_?: UseTextDirectionOptions): import("vue").WritableComputedRef<UseTextDirectionValue, UseTextDirectionValue>;
 export declare function useTextSelection(_?: UseTextSelectionOptions): UseTextSelectionReturn;
@@ -2072,6 +2074,14 @@ export declare const breakpointsBootstrapV5: {
   lg: number;
   xl: number;
   xxl: number;
+};
+export declare const breakpointsBootstrapV6: {
+  xs: number;
+  sm: number;
+  md: number;
+  lg: number;
+  xl: number;
+  '2xl': number;
 };
 export declare const breakpointsElement: {
   xs: number;

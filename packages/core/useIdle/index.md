@@ -16,7 +16,7 @@ const { idle, lastActive } = useIdle(5 * 60 * 1000) // 5 min
 console.log(idle.value) // true or false
 ```
 
-Programatically resetting:
+Programmatically resetting:
 
 ```ts
 import { useCounter, useIdle } from '@vueuse/core'
@@ -31,6 +31,7 @@ watch(idle, (idleValue) => {
     inc()
     console.log(`Triggered ${count.value} times`)
     reset() // restarts the idle timer. Does not change lastActive value
+    // reset(true) // also sets lastActive to now
   }
 })
 ```
