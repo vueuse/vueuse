@@ -1,7 +1,7 @@
-import type { EventHookOn, Fn } from '@vueuse/shared'
+import type { EventHookOn } from '@vueuse/shared'
 import type { MaybeRef, MaybeRefOrGetter, ShallowRef } from 'vue'
 import type { ConfigurableDocument } from '../_configurable'
-import { createEventHook, isObject, toRef, tryOnScopeDispose, watchIgnorable } from '@vueuse/shared'
+import { createEventHook, isObject, toRef, watchIgnorable, watchImmediate } from '@vueuse/shared'
 import { shallowRef, toValue, watch, watchEffect } from 'vue'
 import { defaultDocument } from '../_configurable'
 import { useEventListener } from '../useEventListener'
@@ -526,26 +526,16 @@ export function useMediaControls(target: MaybeRef<HTMLMediaElement | null | unde
   )
 
   /**
-   * The following listeners need to listen to a nested
-   * object on the target, so we will have to use a nested
-   * watch and manually remove the listeners
+   * Text track events fire on the target's `textTracks`, so listen to the
+   * list of the current target and refresh the tracks whenever it changes
    */
-  const listeners: Fn[] = []
+  const updateTracks = () => {
+    const textTracks = toValue(target)?.textTracks
+    tracks.value = textTracks ? tracksToArray(textTracks) : []
+  }
 
-  const stop = watch([target], () => {
-    const el = toValue(target)
-    if (!el)
-      return
-
-    stop()
-
-    listeners[0] = useEventListener(el.textTracks, 'addtrack', () => tracks.value = tracksToArray(el.textTracks), listenerOptions)
-    listeners[1] = useEventListener(el.textTracks, 'removetrack', () => tracks.value = tracksToArray(el.textTracks), listenerOptions)
-    listeners[2] = useEventListener(el.textTracks, 'change', () => tracks.value = tracksToArray(el.textTracks), listenerOptions)
-  })
-
-  // Remove text track listeners
-  tryOnScopeDispose(() => listeners.forEach(listener => listener()))
+  useEventListener(() => toValue(target)?.textTracks, ['addtrack', 'removetrack', 'change'], updateTracks, listenerOptions)
+  watchImmediate(target, updateTracks)
 
   return {
     currentTime,
