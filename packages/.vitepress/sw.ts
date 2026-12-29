@@ -3,12 +3,12 @@
 // eslint-disable-next-line spaced-comment
 /// <reference lib="webworker" />
 
+import { CacheableResponsePlugin } from '@vite-pwa/workbox-swkit/cacheable-response'
+import { ExpirationPlugin } from '@vite-pwa/workbox-swkit/expiration'
+import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from '@vite-pwa/workbox-swkit/precaching'
+import { NavigationRoute, registerRoute } from '@vite-pwa/workbox-swkit/routing'
+import { NetworkFirst, NetworkOnly, StaleWhileRevalidate } from '@vite-pwa/workbox-swkit/strategies'
 import { packageNames } from 'virtual:pwa'
-import { CacheableResponsePlugin } from 'workbox-cacheable-response'
-import { ExpirationPlugin } from 'workbox-expiration'
-import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching'
-import { NavigationRoute, registerRoute } from 'workbox-routing'
-import { NetworkFirst, NetworkOnly, StaleWhileRevalidate } from 'workbox-strategies'
 
 declare let self: ServiceWorkerGlobalScope
 
@@ -24,6 +24,10 @@ const selfHostname = self.location.hostname
 precacheAndRoute(
   entries,
   {
+    parallel: {
+      enabled: true,
+      concurrency: 5,
+    },
     urlManipulation({ url }) {
       const urls: URL[] = []
       if (url.hostname !== selfHostname || url.pathname.includes('.html')) {
@@ -63,8 +67,9 @@ precacheAndRoute(
 cleanupOutdatedCaches()
 
 let allowlist: undefined | RegExp[]
-if (import.meta.env.DEV)
+if (import.meta.env.DEV) {
   allowlist = [/^\/$/]
+}
 
 if (import.meta.env.PROD) {
   const swPath = self.location.pathname.lastIndexOf('/')

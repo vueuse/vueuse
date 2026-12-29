@@ -216,9 +216,8 @@ export default withPwa(defineConfig({
   pwa: {
     outDir: resolve(__dirname, 'dist'),
     registerType: 'autoUpdate',
-    strategies: 'injectManifest',
-    srcDir: '.vitepress/',
-    filename: 'sw.ts',
+    strategies: 'buildSW',
+    swType: 'classic',
     injectRegister: 'inline',
     manifest: {
       id: '/',
@@ -267,17 +266,16 @@ export default withPwa(defineConfig({
         label: `Screenshot of VueUse`,
       }],
     },
-    injectManifest: {
+    // vue chunk ~5.4MB: won't be precached, and won't work when offline
+    maximumFileSizeToCacheInBytes: 6_000_000,
+    buildSW: {
+      swSrc: '.vitepress/sw.ts',
       globPatterns: ['**/*.{css,js,html,svg,png,ico,txt,woff2}', 'hashmap.json'],
       globIgnores: ['og-*.png'],
-      // vue chunk ~5.4MB: won't be precached, and won't work when offline
-      maximumFileSizeToCacheInBytes: 6_000_000,
       // for local build + preview
       // enableWorkboxModulesLogs: true,
       // minify: false,
-      buildPlugins: {
-        vite: [PWAVirtual()],
-      },
+      plugins: () => [PWAVirtual()],
     },
   },
 
