@@ -69,7 +69,7 @@ export const breakpointsVuetifyV3 = {
 /**
  * Alias to `breakpointsVuetifyV2`
  *
- * @deprecated explictly use `breakpointsVuetifyV2` or `breakpointsVuetifyV3` instead
+ * @deprecated explicitly use `breakpointsVuetifyV2` or `breakpointsVuetifyV3` instead
  */
 export const breakpointsVuetify = breakpointsVuetifyV2
 
