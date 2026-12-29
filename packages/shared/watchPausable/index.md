@@ -38,7 +38,7 @@ await nextTick() // Changed to bar!
 pause()
 
 source.value = 'foobar'
-await nextTick() // (nothing happend)
+await nextTick() // (nothing happened)
 
 resume()
 
