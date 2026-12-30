@@ -1,4 +1,4 @@
-import type { IpcRenderer } from 'electron'
+import type { IpcRenderer, IpcRendererEvent } from 'electron'
 import type { ShallowRef } from 'vue'
 import type { IpcRendererListener } from '../_types'
 import { shallowRef } from 'vue'
@@ -31,7 +31,7 @@ export interface UseIpcRendererReturn {
    *
    * @see https://www.electronjs.org/docs/api/ipc-renderer#ipcrendereroncechannel-listener
    */
-  once: (channel: string, listener: IpcRendererListener) => IpcRenderer
+  once: (channel: string, listener: (event: IpcRendererEvent, ...args: any[]) => void) => IpcRenderer
 
   /**
    * Alias for `ipcRenderer.on`.
