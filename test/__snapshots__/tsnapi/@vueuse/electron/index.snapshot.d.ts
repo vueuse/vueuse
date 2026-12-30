@@ -4,14 +4,15 @@
 // #region Interfaces
 export interface UseIpcRendererReturn {
   on: (_: string, _: IpcRendererListener) => IpcRenderer;
+  off: (_: string, _: IpcRendererListener) => IpcRenderer;
   once: (_: string, _: (_: IpcRendererEvent, ..._: any[]) => void) => IpcRenderer;
+  addListener: (_: string, _: IpcRendererListener) => IpcRenderer;
   removeListener: (_: string, _: (..._: any[]) => void) => IpcRenderer;
   removeAllListeners: (_: string) => IpcRenderer;
   send: (_: string, ..._: any[]) => void;
   invoke: <T>(_: string, ..._: any[]) => ShallowRef<T | null>;
   sendSync: <T>(_: string, ..._: any[]) => ShallowRef<T | null>;
   postMessage: (_: string, _: any, _?: MessagePort[]) => void;
-  sendTo: (_: number, _: string, ..._: any[]) => void;
   sendToHost: (_: string, ..._: any[]) => void;
 }
 // #endregion
