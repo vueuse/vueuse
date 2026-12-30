@@ -1,4 +1,4 @@
-import type { IpcRenderer, IpcRendererEvent } from 'electron'
+import type { IpcRenderer } from 'electron'
 import type { ShallowRef } from 'vue'
 import type { IpcRendererListener } from '../_types'
 import { shallowRef } from 'vue'
@@ -20,25 +20,26 @@ export interface UseIpcRendererReturn {
   on: (channel: string, listener: IpcRendererListener) => IpcRenderer
 
   /**
-   * Removes the specified `listener` from the listener array for the specified
+   * Alias for `ipcRenderer.removeListener`.
    *
    * @see https://www.electronjs.org/docs/latest/api/ipc-renderer#ipcrendereroffchannel-listener
    */
-  off: (channel: string, listener: (event: IpcRendererEvent, ...args: any[]) => void) => IpcRenderer
+  off: (channel: string, listener: IpcRendererListener) => IpcRenderer
 
   /**
    * Adds a one time listener function for the event. This listener is invoked only the next time a message is sent to channel, after which it is removed.
    *
    * @see https://www.electronjs.org/docs/api/ipc-renderer#ipcrendereroncechannel-listener
    */
-  once: (channel: string, listener: (event: IpcRendererEvent, ...args: any[]) => void) => IpcRenderer
+  once: (channel: string, listener: IpcRendererListener) => IpcRenderer
 
   /**
    * Alias for `ipcRenderer.on`.
    *
    * @see https://www.electronjs.org/docs/latest/api/ipc-renderer#ipcrendereraddlistenerchannel-listener
    */
-  addListener: (channel: string, listener: (event: IpcRendererEvent, ...args: any[]) => void) => IpcRenderer
+  addListener: (channel: string, listener: IpcRendererListener) => IpcRenderer
+
   /**
    * Removes the specified listener from the listener array for the specified channel.
    *

@@ -31,14 +31,15 @@ ipcRenderer.on('custom-event', (event, ...args) => {
 | Method                                     | Description                                          |
 | ------------------------------------------ | ---------------------------------------------------- |
 | `on(channel, listener)`                    | Listen to channel. Auto-removes listener on unmount. |
+| `off(channel, listener)`                   | Alias for `removeListener`                           |
 | `once(channel, listener)`                  | Listen to channel once                               |
+| `addListener(channel, listener)`           | Listen to channel without automatic cleanup          |
 | `removeListener(channel, listener)`        | Remove specific listener                             |
 | `removeAllListeners(channel)`              | Remove all listeners for channel                     |
 | `send(channel, ...args)`                   | Send async message to main process                   |
 | `invoke(channel, ...args)`                 | Send message and get response as `ShallowRef`        |
 | `sendSync(channel, ...args)`               | Send sync message and get response as `ShallowRef`   |
 | `postMessage(channel, message, transfer?)` | Send message with transferable objects               |
-| `sendTo(webContentsId, channel, ...args)`  | Send to specific webContents                         |
 | `sendToHost(channel, ...args)`             | Send to webview host                                 |
 
 ### With Custom IpcRenderer
