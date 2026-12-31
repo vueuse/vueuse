@@ -33,7 +33,7 @@ ipcRenderer.on('custom-event', (event, ...args) => {
 | `on(channel, listener)`                    | Listen to channel. Auto-removes listener on unmount. |
 | `off(channel, listener)`                   | Remove the specified listener from the channel       |
 | `once(channel, listener)`                  | Listen to channel once                               |
-| `addListener(channel, listener)`           | Alias for `ipcRenderer.on`. No cleanup on unmount.   |
+| `addListener(channel, listener)`           | Alias for `ipcRenderer.on`                           |
 | `removeListener(channel, listener)`        | Remove specific listener                             |
 | `removeAllListeners(channel)`              | Remove all listeners for channel                     |
 | `send(channel, ...args)`                   | Send async message to main process                   |
