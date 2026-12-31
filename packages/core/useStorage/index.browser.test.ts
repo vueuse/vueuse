@@ -1,5 +1,5 @@
 import { debounceFilter } from '@vueuse/shared'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { ref as deepRef, defineComponent, effectScope, nextTick, shallowRef, toRaw, watch } from 'vue'
 import { mount, nextTwoTick, useSetup } from '../../.test'
 import { customStorageEventName, StorageSerializers, useStorage } from './index'
@@ -557,6 +557,7 @@ describe('useStorage', () => {
 
   it('stores a change made later in the same flush as its own write', async () => {
     const scope = effectScope()
+    onTestFinished(() => scope.stop())
     const store = scope.run(() => {
       const store = useStorage(KEY, { a: 0, b: 0 }, localStorage)
       const source = shallowRef(0)
@@ -570,38 +571,15 @@ describe('useStorage', () => {
       return store
     })!
 
-    await new Promise(resolve => setTimeout(resolve))
+    await nextTwoTick()
 
     expect(store.value).toEqual({ a: 1, b: 2 })
     expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ a: 1, b: 2 })
-    scope.stop()
-  })
-
-  it('stores a local change made in the same flush as a storage event', async () => {
-    const scope = effectScope()
-    const local = scope.run(() => {
-      const local = useStorage(KEY, { a: 0, b: 0 }, localStorage)
-      const other = useStorage(KEY, { a: 0, b: 0 }, localStorage)
-      const source = shallowRef(0)
-      watch(source, () => {
-        other.value.a = 1
-      })
-      watch(source, () => {
-        local.value.b = 2
-      }, { flush: 'post' })
-      source.value++
-      return local
-    })!
-
-    await new Promise(resolve => setTimeout(resolve))
-
-    expect(local.value).toEqual({ a: 1, b: 2 })
-    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ a: 1, b: 2 })
-    scope.stop()
   })
 
   it('resets to the defaults when null follows a value in the same flush', async () => {
     const scope = effectScope()
+    onTestFinished(() => scope.stop())
     const [writer, other] = scope.run(() => {
       const writer = useStorage<number | null>(KEY, 0, localStorage)
       const other = useStorage<number | null>(KEY, 0, localStorage)
@@ -616,12 +594,11 @@ describe('useStorage', () => {
       return [writer, other]
     })!
 
-    await new Promise(resolve => setTimeout(resolve))
+    await nextTwoTick()
 
     expect(writer.value).toBe(0)
     expect(other.value).toBe(0)
     expect(localStorage.getItem(KEY)).toBeNull()
-    scope.stop()
   })
 
   it('updates on key change when thew new storage value is presented', async () => {

@@ -178,8 +178,6 @@ export function useStorage<T extends (string | number | boolean | object | null)
     newValue => write(newValue),
     { flush, deep, eventFilter },
   )
-  // The data as last synced from a storage event while the watcher is paused
-  let syncedFromEvent: string | undefined
 
   watch(keyComputed, () => update(), { flush })
 
@@ -311,8 +309,6 @@ export function useStorage<T extends (string | number | boolean | object | null)
         pauseWatch()
         paused = true
         data.value = read(event)
-        if (event)
-          syncedFromEvent = serializer.write(data.value)
       }
     }
     catch (e) {
@@ -322,27 +318,10 @@ export function useStorage<T extends (string | number | boolean | object | null)
       if (paused) {
         // use nextTick to avoid infinite loop
         if (event)
-          nextTick(resumeAndStoreDropped)
+          nextTick(resumeWatch)
         else
           resumeWatch()
       }
-    }
-  }
-
-  /**
-   * The paused watcher drops local changes made after syncing from an event,
-   * so store the data if it no longer matches what the latest event brought in.
-   */
-  function resumeAndStoreDropped() {
-    resumeWatch()
-    const synced = syncedFromEvent
-    syncedFromEvent = undefined
-    try {
-      if (synced !== undefined && serializer.write(data.value) !== synced)
-        write(data.value)
-    }
-    catch (e) {
-      onError(e)
     }
   }
 
