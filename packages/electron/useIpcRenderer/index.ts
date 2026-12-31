@@ -136,7 +136,7 @@ export function useIpcRenderer(ipcRenderer?: IpcRenderer): UseIpcRendererReturn 
     invoke: <T>(channel: string, ...args: any[]) => useIpcRendererInvoke<T>(ipcRenderer!, channel, ...args),
     sendSync: setSendSync(ipcRenderer),
     postMessage: ipcRenderer.postMessage,
-    sendTo: (ipcRenderer as IpcRenderer & Pick<UseIpcRendererReturn, 'sendTo'>).sendTo,
+    sendTo: ipcRenderer.sendTo,
     sendToHost: ipcRenderer.sendToHost,
   }
 }
