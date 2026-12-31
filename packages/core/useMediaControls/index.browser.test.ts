@@ -20,13 +20,21 @@ describe('useMediaControls', () => {
     target.value = b
     await nextTick()
 
-    b.addTextTrack('subtitles', 'B', 'en')
-    await vi.waitFor(() => expect(labels()).toEqual(['B']))
-
+    // Checked before b gets any track, so no event from b can replace the tracks meanwhile
+    const tracksOfB = tracks.value
     const addedToA = nextAddTrack(a)
     a.addTextTrack('subtitles', 'A', 'en')
     await addedToA
-    expect(labels()).toEqual(['B'])
+    // A listener left on the previous target would replace the tracks, even with equal ones
+    expect(tracks.value).toBe(tracksOfB)
+
+    b.addTextTrack('subtitles', 'B', 'en')
+    await vi.waitFor(() => expect(labels()).toEqual(['B']))
+
+    // Switching back shows a's tracks at once, before any event from a can arrive
+    target.value = a
+    await nextTick()
+    expect(labels()).toEqual(['A'])
 
     scope.stop()
   })
@@ -40,7 +48,8 @@ describe('useMediaControls', () => {
     const scope = effectScope()
     const { tracks } = scope.run(() => useMediaControls(el))!
 
-    await vi.waitFor(() => expect(tracks.value.map(track => track.label)).toEqual(['Existing']))
+    // Checked at once: the browser may still have a track event pending for el
+    expect(tracks.value.map(track => track.label)).toEqual(['Existing'])
 
     scope.stop()
   })
