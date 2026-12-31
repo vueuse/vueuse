@@ -86,6 +86,14 @@ export interface UseIpcRendererReturn {
   postMessage: (channel: string, message: any, transfer?: MessagePort[]) => void
 
   /**
+   * Sends a message to a window with webContentsId via channel.
+   *
+   * @deprecated Since Electron 27, removed in Electron 28. Use a `MessageChannel` between renderers instead.
+   * @see https://www.electronjs.org/docs/latest/breaking-changes#removed-ipcrenderersendto
+   */
+  sendTo: (webContentsId: number, channel: string, ...args: any[]) => void
+
+  /**
    * Like ipcRenderer.send but the event will be sent to the <webview> element in the host page instead of the main process.
    *
    * @see https://www.electronjs.org/docs/api/ipc-renderer#ipcrenderersendtohostchannel-args
@@ -128,6 +136,7 @@ export function useIpcRenderer(ipcRenderer?: IpcRenderer): UseIpcRendererReturn 
     invoke: <T>(channel: string, ...args: any[]) => useIpcRendererInvoke<T>(ipcRenderer!, channel, ...args),
     sendSync: setSendSync(ipcRenderer),
     postMessage: ipcRenderer.postMessage,
+    sendTo: (ipcRenderer as IpcRenderer & Pick<UseIpcRendererReturn, 'sendTo'>).sendTo,
     sendToHost: ipcRenderer.sendToHost,
   }
 }

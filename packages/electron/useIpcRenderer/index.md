@@ -40,6 +40,7 @@ ipcRenderer.on('custom-event', (event, ...args) => {
 | `invoke(channel, ...args)`                 | Send message and get response as `ShallowRef`        |
 | `sendSync(channel, ...args)`               | Send sync message and get response as `ShallowRef`   |
 | `postMessage(channel, message, transfer?)` | Send message with transferable objects               |
+| `sendTo(webContentsId, channel, ...args)`  | Deprecated: migrate to `MessageChannel`              |
 | `sendToHost(channel, ...args)`             | Send to webview host                                 |
 
 ### With Custom IpcRenderer
