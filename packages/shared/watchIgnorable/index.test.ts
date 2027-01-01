@@ -133,6 +133,29 @@ describe('watchIgnorable', () => {
     expect(callback).toHaveBeenCalledTimes(1)
   })
 
+  it('does not leak counters when the value returns to its previous state before flushing', async () => {
+    const source = deepRef('pending')
+    const callback = vi.fn()
+    const { ignoreUpdates } = watchIgnorable(source, callback)
+
+    // No net change, so the watch callback is not called for this.
+    source.value = 'temporary'
+    source.value = 'pending'
+    await nextTick()
+    expect(callback).toHaveBeenCalledTimes(0)
+
+    ignoreUpdates(() => {
+      source.value = 'active'
+    })
+    await nextTick()
+    expect(callback).toHaveBeenCalledTimes(0)
+
+    source.value = 'done'
+    await nextTick()
+    expect(callback).toHaveBeenCalledTimes(1)
+    expect(callback).toHaveBeenLastCalledWith('done', 'active', expect.any(Function))
+  })
+
   it('stop watch', async () => {
     const source = shallowRef(0)
     const callback = vi.fn()

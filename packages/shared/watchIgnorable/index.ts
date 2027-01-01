@@ -100,6 +100,27 @@ export function watchIgnorable<Immediate extends Readonly<boolean> = false>(
     // need to commit
     let ignoreCounter = 0
     let syncCounter = 0
+    // The value the actual watch last committed. If the source changes
+    // away from it and back before flushing, Vue does not call the watch
+    // callback at all, so the counters would otherwise leak into the
+    // next cycle and let an ignored update through.
+    let committedValue: any
+    let hasCommittedValue = false
+    let counterEpoch = 0
+
+    const isCommittedValue = (value: any, oldValue: any) => {
+      if (!hasCommittedValue || watchOptions.deep)
+        return false
+      if (Array.isArray(source)) {
+        return Array.isArray(value)
+          && value.length === committedValue.length
+          && value.every((v: any, i: number) => Object.is(v, committedValue[i]))
+          && value.some((v: any, i: number) => !Object.is(v, oldValue?.[i]))
+      }
+      // `value === oldValue` means a deep/reactive mutation, which the
+      // actual watch does report, so there is nothing to clean up.
+      return Object.is(value, committedValue) && !Object.is(value, oldValue)
+    }
 
     ignorePrevAsyncUpdates = () => {
       ignoreCounter = syncCounter
@@ -114,8 +135,19 @@ export function watchIgnorable<Immediate extends Readonly<boolean> = false>(
     disposables.push(
       watch(
         source,
-        () => {
+        (value, oldValue) => {
+          if (!hasCommittedValue) {
+            committedValue = Array.isArray(source) && Array.isArray(oldValue)
+              ? [...oldValue]
+              : oldValue
+            hasCommittedValue = true
+          }
           syncCounter++
+          if (isCommittedValue(value, oldValue)) {
+            ignoreCounter = 0
+            syncCounter = 0
+            counterEpoch++
+          }
         },
         { ...countingWatchOptions, flush: 'sync' },
       ),
@@ -125,8 +157,13 @@ export function watchIgnorable<Immediate extends Readonly<boolean> = false>(
       // Call the updater function and count how many sync updates are performed,
       // then add them to the ignore count
       const syncCounterPrev = syncCounter
+      const counterEpochPrev = counterEpoch
       updater()
-      ignoreCounter += syncCounter - syncCounterPrev
+      // If the counters were reset mid-update (the value returned to the
+      // committed one), only the changes after that reset still count.
+      ignoreCounter += counterEpoch === counterEpochPrev
+        ? syncCounter - syncCounterPrev
+        : syncCounter
     }
 
     disposables.push(
@@ -138,6 +175,10 @@ export function watchIgnorable<Immediate extends Readonly<boolean> = false>(
           const ignore = ignoreCounter > 0 && ignoreCounter === syncCounter
           ignoreCounter = 0
           syncCounter = 0
+          committedValue = Array.isArray(source) && Array.isArray(args[0])
+            ? [...args[0]]
+            : args[0]
+          hasCommittedValue = true
           if (ignore)
             return
 
