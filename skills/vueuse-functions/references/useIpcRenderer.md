@@ -38,7 +38,6 @@ ipcRenderer.on('custom-event', (event, ...args) => {
 | `invoke(channel, ...args)`                 | Send message and get response as `ShallowRef`        |
 | `sendSync(channel, ...args)`               | Send sync message and get response as `ShallowRef`   |
 | `postMessage(channel, message, transfer?)` | Send message with transferable objects               |
-| `sendTo(webContentsId, channel, ...args)`  | Send to specific webContents                         |
 | `sendToHost(channel, ...args)`             | Send to webview host                                 |
 
 ### With Custom IpcRenderer
@@ -119,12 +118,6 @@ export interface UseIpcRendererReturn {
    * @see https://www.electronjs.org/docs/api/ipc-renderer#ipcrendererpostmessagechannel-message-transfer
    */
   postMessage: (channel: string, message: any, transfer?: MessagePort[]) => void
-  /**
-   * Sends a message to a window with webContentsId via channel.
-   *
-   * @see https://www.electronjs.org/docs/api/ipc-renderer#ipcrenderersendtowebcontentsid-channel-args
-   */
-  sendTo: (webContentsId: number, channel: string, ...args: any[]) => void
   /**
    * Like ipcRenderer.send but the event will be sent to the <webview> element in the host page instead of the main process.
    *

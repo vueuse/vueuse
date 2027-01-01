@@ -13,7 +13,6 @@ export interface UseIpcRendererReturn {
   invoke: <T>(_: string, ..._: any[]) => ShallowRef<T | null>;
   sendSync: <T>(_: string, ..._: any[]) => ShallowRef<T | null>;
   postMessage: (_: string, _: any, _?: MessagePort[]) => void;
-  sendTo: (_: number, _: string, ..._: any[]) => void;
   sendToHost: (_: string, ..._: any[]) => void;
 }
 // #endregion
