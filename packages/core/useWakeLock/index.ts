@@ -48,6 +48,8 @@ export function useWakeLock(options: UseWakeLockOptions = {}): UseWakeLockReturn
   const documentVisibility = useDocumentVisibility({ document })
   const isSupported = useSupported(() => navigator && 'wakeLock' in navigator)
   const isActive = computed(() => !!sentinel.value && documentVisibility.value === 'visible')
+  let requestId = 0
+  const failedReleases = new Set<WakeLockSentinel>()
 
   if (isSupported.value) {
     useEventListener(sentinel, 'release', () => {
@@ -64,10 +66,30 @@ export function useWakeLock(options: UseWakeLockOptions = {}): UseWakeLockReturn
   }
 
   async function forceRequest(type: WakeLockType) {
-    await sentinel.value?.release()
-    sentinel.value = isSupported.value
-      ? await (navigator as NavigatorWithWakeLock).wakeLock.request(type)
-      : null
+    const id = ++requestId
+    const previous = sentinel.value
+    sentinel.value = null
+    await (previous && releaseSentinel(previous))
+
+    if (id !== requestId || !isSupported.value)
+      return
+
+    const acquired = await (navigator as NavigatorWithWakeLock).wakeLock.request(type)
+    if (id === requestId)
+      sentinel.value = acquired
+    else
+      await releaseSentinel(acquired)
+  }
+
+  async function releaseSentinel(s: WakeLockSentinel) {
+    try {
+      await s.release()
+    }
+    catch (error) {
+      // Keep cleanup responsibility without replacing a newer active lock.
+      failedReleases.add(s)
+      throw error
+    }
   }
 
   async function request(type: WakeLockType) {
@@ -78,10 +100,15 @@ export function useWakeLock(options: UseWakeLockOptions = {}): UseWakeLockReturn
   }
 
   async function release() {
+    ++requestId
     requestedType.value = false
     const s = sentinel.value
     sentinel.value = null
-    await s?.release()
+    const toRelease = new Set(failedReleases)
+    failedReleases.clear()
+    if (s)
+      toRelease.add(s)
+    await Promise.all(Array.from(toRelease, releaseSentinel))
   }
 
   tryOnScopeDispose(() => {
