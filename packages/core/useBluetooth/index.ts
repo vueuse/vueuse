@@ -1,3 +1,5 @@
+// eslint-disable-next-line spaced-comment
+/// <reference types="web-bluetooth" preserve="true" />
 import type { ShallowRef } from 'vue'
 import type { ConfigurableNavigator } from '../_configurable'
 import type { Supportable } from '../types'
