@@ -299,11 +299,15 @@ export function useStorage<T extends (string | number | boolean | object | null)
       return
     }
 
-    pauseWatch()
+    let paused = false
 
     try {
       const serializedData = serializer.write(data.value)
+      // An event carrying the value we already hold (such as the echo of our
+      // own write) changes nothing, so it must not pause the watcher either
       if (event === undefined || event?.newValue !== serializedData) {
+        pauseWatch()
+        paused = true
         data.value = read(event)
       }
     }
@@ -311,11 +315,13 @@ export function useStorage<T extends (string | number | boolean | object | null)
       onError(e)
     }
     finally {
-      // use nextTick to avoid infinite loop
-      if (event)
-        nextTick(resumeWatch)
-      else
-        resumeWatch()
+      if (paused) {
+        // use nextTick to avoid infinite loop
+        if (event)
+          nextTick(resumeWatch)
+        else
+          resumeWatch()
+      }
     }
   }
 

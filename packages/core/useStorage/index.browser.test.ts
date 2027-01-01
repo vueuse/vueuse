@@ -1,6 +1,6 @@
 import { debounceFilter } from '@vueuse/shared'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ref as deepRef, defineComponent, nextTick, toRaw } from 'vue'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { ref as deepRef, defineComponent, effectScope, nextTick, shallowRef, toRaw, watch } from 'vue'
 import { mount, nextTwoTick, useSetup } from '../../.test'
 import { customStorageEventName, StorageSerializers, useStorage } from './index'
 
@@ -553,6 +553,52 @@ describe('useStorage', () => {
     state1.value = 1
     await nextTick()
     expect(state2.value).toBe(1)
+  })
+
+  it('stores a change made later in the same flush as its own write', async () => {
+    const scope = effectScope()
+    onTestFinished(() => scope.stop())
+    const store = scope.run(() => {
+      const store = useStorage(KEY, { a: 0, b: 0 }, localStorage)
+      const source = shallowRef(0)
+      watch(source, () => {
+        store.value.a = 1
+      })
+      watch(source, () => {
+        store.value.b = 2
+      }, { flush: 'post' })
+      source.value++
+      return store
+    })!
+
+    await nextTwoTick()
+
+    expect(store.value).toEqual({ a: 1, b: 2 })
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ a: 1, b: 2 })
+  })
+
+  it('resets to the defaults when null follows a value in the same flush', async () => {
+    const scope = effectScope()
+    onTestFinished(() => scope.stop())
+    const [writer, other] = scope.run(() => {
+      const writer = useStorage<number | null>(KEY, 0, localStorage)
+      const other = useStorage<number | null>(KEY, 0, localStorage)
+      const source = shallowRef(0)
+      watch(source, () => {
+        writer.value = 5
+      })
+      watch(source, () => {
+        writer.value = null
+      }, { flush: 'post' })
+      source.value++
+      return [writer, other]
+    })!
+
+    await nextTwoTick()
+
+    expect(writer.value).toBe(0)
+    expect(other.value).toBe(0)
+    expect(localStorage.getItem(KEY)).toBeNull()
   })
 
   it('updates on key change when thew new storage value is presented', async () => {
