@@ -323,8 +323,8 @@ catalogs:
       specifier: ^4.2.5
       version: 4.2.5
     axios:
-      specifier: ^1.21.0
-      version: 1.21.0
+      specifier: ^1.22.0
+      version: 1.23.0
     change-case:
       specifier: ^5.4.4
       version: 5.4.4
@@ -531,7 +531,7 @@ importers:
         version: link:packages/shared
       axios:
         specifier: catalog:integrations
-        version: 1.21.0(debug@4.4.3(supports-color@10.0.0))(supports-color@10.0.0)
+        version: 1.23.0(debug@4.4.3(supports-color@10.0.0))(supports-color@10.0.0)
       bumpp:
         specifier: catalog:dev
         version: 12.3.0
@@ -663,7 +663,7 @@ importers:
         version: 1.3.0(supports-color@10.0.0)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.0)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(workbox-build@7.4.0(supports-color@10.0.0))(workbox-window@7.4.1)
       vitepress:
         specifier: catalog:docs
-        version: 2.0.0-alpha.21(@types/node@26.6.6)(async-validator@4.2.5)(axios@1.21.0(debug@4.4.3(supports-color@10.0.0))(supports-color@10.0.0))(change-case@5.4.4)(drauu@1.0.0)(esbuild@0.28.0)(fuse.js@7.5.0)(idb-keyval@6.3.0)(jiti@2.7.0)(jwt-decode@4.0.0)(nprogress@0.2.0)(postcss@8.5.32)(qrcode@1.5.4)(sortablejs@1.15.7)(terser@5.51.4)(tsx@4.23.15)(typescript@6.0.3)(universal-cookie@8.1.2)(yaml@2.9.1)
+        version: 2.0.0-alpha.21(@types/node@26.6.6)(async-validator@4.2.5)(axios@1.23.0(debug@4.4.3(supports-color@10.0.0))(supports-color@10.0.0))(change-case@5.4.4)(drauu@1.0.0)(esbuild@0.28.0)(fuse.js@7.5.0)(idb-keyval@6.3.0)(jiti@2.7.0)(jwt-decode@4.0.0)(nprogress@0.2.0)(postcss@8.5.32)(qrcode@1.5.4)(sortablejs@1.15.7)(terser@5.51.4)(tsx@4.23.15)(typescript@6.0.3)(universal-cookie@8.1.2)(yaml@2.9.1)
       vitest:
         specifier: catalog:test
         version: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(jsdom@30.1.3)(msw@2.15.0(@types/node@26.6.6)(typescript@6.0.3))(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.0)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
@@ -765,7 +765,7 @@ importers:
         version: 4.2.5
       axios:
         specifier: catalog:integrations
-        version: 1.21.0(debug@4.4.3(supports-color@10.0.0))(supports-color@10.0.0)
+        version: 1.23.0(debug@4.4.3(supports-color@10.0.0))(supports-color@10.0.0)
       change-case:
         specifier: catalog:integrations
         version: 5.4.4
@@ -5196,8 +5196,8 @@ packages:
     resolution: {integrity: sha512-DMD0KiN46eipeziST1LPP/STfDU0sufISXmjSgvVsoU2tqxctQeASejWcfNtxYKqETM1UxQ8sp2OrSBWpHY6sw==}
     engines: {node: '>= 0.4'}
 
-  axios@1.21.0:
-    resolution: {integrity: sha512-YCzXMB53Q9PZBsh7yN7wtapit4WepwcHS2fP8QhGsBxSz5YtgYobV7GGlWlAJi+RxfU77GQTQi2DSLUma42EYA==}
+  axios@1.23.0:
+    resolution: {integrity: sha512-S/cGPf+AbgUwF3JU0/oGMEcYCKIcO7srHhHN+Y72g1cP/3pk/S0a7jF8plEXjc+d4QxmTshmK3m7tvSYnEYuCQ==}
 
   b4a@1.6.4:
     resolution: {integrity: sha512-fpWrvyVHEKyeEvbKZTVOeZF3VSKKWtJxFIxX/jaVPf+cLbGUSitjb49pHLqPV2BUNNZ0LcoeEGfE/YCpyDYHIw==}
@@ -6381,8 +6381,8 @@ packages:
   focus-trap@8.2.4:
     resolution: {integrity: sha512-oy6dj7WZYgMbbpoOA29K5W++473F1zEzdI1oJgPb6x7yWT36YaWedUe6i6YPWEt5quSh0pRMohVyHLWXUxtdxg==}
 
-  follow-redirects@1.16.0:
-    resolution: {integrity: sha512-y5rN/uOsadFT/JfYwhxRS5R7Qce+g3zG97+JrtFZlC9klX/W5hD7iiLzScI4nZqUS7DNUdhPgw4xI8W2LuXlUw==}
+  follow-redirects@1.16.3:
+    resolution: {integrity: sha512-toOSoqN6d51Wjf1aOFJYcoVv1aND9rj/CwjLU0Vz40oDuSpWDayCeKe4JpL5NL0WdFvoOOCI3BRo69HahjbR1A==}
     engines: {node: '>=4.0'}
     peerDependencies:
       debug: '*'
@@ -8095,10 +8095,6 @@ packages:
   protobufjs@7.3.2:
     resolution: {integrity: sha512-RXyHaACeqXeqAKGLDl68rQKbmObRsTIn4TYVUUug1KfS47YWCo5MacGITEryugIgZqORCvJWEk4l449POg5Txg==}
     engines: {node: '>=12.0.0'}
-
-  proxy-from-env@2.1.0:
-    resolution: {integrity: sha512-cJ+oHTW1VAEa8cJslgmUZrc+sjRKgAKl3Zyse6+PV38hZe/V6Z14TbCuXcan9F9ghlz4QrFr2c92TNF82UkYHA==}
-    engines: {node: '>=10'}
 
   pump@3.0.4:
     resolution: {integrity: sha512-VS7sjc6KR7e1ukRFhQSY5LM2uBWAUPiOPa/A3mkKmiMwSmRFUITt0xuj+/lesgnCv+dPIEYlkzrcyXgquIHMcA==}
@@ -14355,14 +14351,14 @@ snapshots:
       '@vueuse/shared': 15.0.0(vue@3.5.44(typescript@6.0.3))
       vue: 3.5.44(typescript@6.0.3)
 
-  '@vueuse/integrations@15.0.0(async-validator@4.2.5)(axios@1.21.0(debug@4.4.3(supports-color@10.0.0))(supports-color@10.0.0))(change-case@5.4.4)(drauu@1.0.0)(focus-trap@8.2.4)(fuse.js@7.5.0)(idb-keyval@6.3.0)(jwt-decode@4.0.0)(nprogress@0.2.0)(qrcode@1.5.4)(sortablejs@1.15.7)(universal-cookie@8.1.2)(vue@3.5.44(typescript@6.0.3))':
+  '@vueuse/integrations@15.0.0(async-validator@4.2.5)(axios@1.23.0(debug@4.4.3(supports-color@10.0.0))(supports-color@10.0.0))(change-case@5.4.4)(drauu@1.0.0)(focus-trap@8.2.4)(fuse.js@7.5.0)(idb-keyval@6.3.0)(jwt-decode@4.0.0)(nprogress@0.2.0)(qrcode@1.5.4)(sortablejs@1.15.7)(universal-cookie@8.1.2)(vue@3.5.44(typescript@6.0.3))':
     dependencies:
       '@vueuse/core': 15.0.0(vue@3.5.44(typescript@6.0.3))
       '@vueuse/shared': 15.0.0(vue@3.5.44(typescript@6.0.3))
       vue: 3.5.44(typescript@6.0.3)
     optionalDependencies:
       async-validator: 4.2.5
-      axios: 1.21.0(debug@4.4.3(supports-color@10.0.0))(supports-color@10.0.0)
+      axios: 1.23.0(debug@4.4.3(supports-color@10.0.0))(supports-color@10.0.0)
       change-case: 5.4.4
       drauu: 1.0.0
       focus-trap: 8.2.4
@@ -14572,12 +14568,11 @@ snapshots:
 
   available-typed-arrays@1.0.5: {}
 
-  axios@1.21.0(debug@4.4.3(supports-color@10.0.0))(supports-color@10.0.0):
+  axios@1.23.0(debug@4.4.3(supports-color@10.0.0))(supports-color@10.0.0):
     dependencies:
-      follow-redirects: 1.16.0(debug@4.4.3(supports-color@10.0.0))
+      follow-redirects: 1.16.3(debug@4.4.3(supports-color@10.0.0))
       form-data: 4.0.6
       https-proxy-agent: 5.0.1(supports-color@10.0.0)
-      proxy-from-env: 2.1.0
     transitivePeerDependencies:
       - debug
       - supports-color
@@ -15904,7 +15899,7 @@ snapshots:
     dependencies:
       tabbable: 6.5.0
 
-  follow-redirects@1.16.0(debug@4.4.3(supports-color@10.0.0)):
+  follow-redirects@1.16.3(debug@4.4.3(supports-color@10.0.0)):
     optionalDependencies:
       debug: 4.4.3(supports-color@10.0.0)
 
@@ -18173,8 +18168,6 @@ snapshots:
       '@types/node': 26.6.6
       long: 5.2.3
 
-  proxy-from-env@2.1.0: {}
-
   pump@3.0.4:
     dependencies:
       end-of-stream: 1.4.5
@@ -19756,7 +19749,7 @@ snapshots:
       tsx: 4.23.15
       yaml: 2.9.1
 
-  vitepress@2.0.0-alpha.21(@types/node@26.6.6)(async-validator@4.2.5)(axios@1.21.0(debug@4.4.3(supports-color@10.0.0))(supports-color@10.0.0))(change-case@5.4.4)(drauu@1.0.0)(esbuild@0.28.0)(fuse.js@7.5.0)(idb-keyval@6.3.0)(jiti@2.7.0)(jwt-decode@4.0.0)(nprogress@0.2.0)(postcss@8.5.32)(qrcode@1.5.4)(sortablejs@1.15.7)(terser@5.51.4)(tsx@4.23.15)(typescript@6.0.3)(universal-cookie@8.1.2)(yaml@2.9.1):
+  vitepress@2.0.0-alpha.21(@types/node@26.6.6)(async-validator@4.2.5)(axios@1.23.0(debug@4.4.3(supports-color@10.0.0))(supports-color@10.0.0))(change-case@5.4.4)(drauu@1.0.0)(esbuild@0.28.0)(fuse.js@7.5.0)(idb-keyval@6.3.0)(jiti@2.7.0)(jwt-decode@4.0.0)(nprogress@0.2.0)(postcss@8.5.32)(qrcode@1.5.4)(sortablejs@1.15.7)(terser@5.51.4)(tsx@4.23.15)(typescript@6.0.3)(universal-cookie@8.1.2)(yaml@2.9.1):
     dependencies:
       '@docsearch/css': 4.7.1
       '@docsearch/js': 4.7.1
@@ -19768,7 +19761,7 @@ snapshots:
       '@vue/devtools-api': 8.2.1
       '@vue/shared': 3.5.44
       '@vueuse/core': 15.0.0(vue@3.5.44(typescript@6.0.3))
-      '@vueuse/integrations': 15.0.0(async-validator@4.2.5)(axios@1.21.0(debug@4.4.3(supports-color@10.0.0))(supports-color@10.0.0))(change-case@5.4.4)(drauu@1.0.0)(focus-trap@8.2.4)(fuse.js@7.5.0)(idb-keyval@6.3.0)(jwt-decode@4.0.0)(nprogress@0.2.0)(qrcode@1.5.4)(sortablejs@1.15.7)(universal-cookie@8.1.2)(vue@3.5.44(typescript@6.0.3))
+      '@vueuse/integrations': 15.0.0(async-validator@4.2.5)(axios@1.23.0(debug@4.4.3(supports-color@10.0.0))(supports-color@10.0.0))(change-case@5.4.4)(drauu@1.0.0)(focus-trap@8.2.4)(fuse.js@7.5.0)(idb-keyval@6.3.0)(jwt-decode@4.0.0)(nprogress@0.2.0)(qrcode@1.5.4)(sortablejs@1.15.7)(universal-cookie@8.1.2)(vue@3.5.44(typescript@6.0.3))
       focus-trap: 8.2.4
       mark.js: 8.11.1
       minisearch: 7.2.0

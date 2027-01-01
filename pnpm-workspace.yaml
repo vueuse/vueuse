@@ -95,7 +95,7 @@ catalogs:
     '@nuxt/kit': ^4.6.4
     '@nuxt/schema': ^4.6.4
     async-validator: ^4.2.5
-    axios: ^1.21.0
+    axios: ^1.22.0
     change-case: ^5.4.4
     drauu: ^1.0.0
     electron: ^27.0.0
