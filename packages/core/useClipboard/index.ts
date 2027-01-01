@@ -156,10 +156,26 @@ export function useClipboard(options: UseClipboardOptions<MaybeRefOrGetter<strin
     ta.style.position = 'absolute'
     ta.style.opacity = '0'
     ta.setAttribute('readonly', '')
+
+    function onCopy(event: ClipboardEvent) {
+      if (event.defaultPrevented || !event.clipboardData)
+        return
+      event.clipboardData.setData('text/plain', value)
+      event.preventDefault()
+    }
+
     document.body.appendChild(ta)
-    ta.select()
-    document.execCommand('copy')
-    ta.remove()
+    try {
+      ta.select()
+      // A modal dialog or a focus trap may prevent the textarea from receiving focus.
+      if (document.activeElement !== ta)
+        document.addEventListener('copy', onCopy)
+      document.execCommand('copy')
+    }
+    finally {
+      document.removeEventListener('copy', onCopy)
+      ta.remove()
+    }
   }
 
   function legacyRead() {
