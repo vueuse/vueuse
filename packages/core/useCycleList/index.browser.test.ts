@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { ref as deepRef } from 'vue'
 import { useCycleList } from './index'
 
@@ -97,17 +97,16 @@ describe('useCycleList', () => {
     expect(index.value).toBe(2)
   })
 
-  it('should accept a ref of undefined as the initial value', () => {
+  it.each([undefined, deepRef(undefined)])('should start on the first item when the initial value is %o', (initialValue) => {
     const list = ['light', undefined, 'dark']
 
-    const { state, index, next } = useCycleList(list, { initialValue: deepRef(undefined) })
+    const { state, index, next } = useCycleList(list, { initialValue })
 
-    expect(state.value).toBe(undefined)
+    expect(state.value).toBe('light')
+    expect(index.value).toBe(0)
+    expect(next()).toBeUndefined()
     expect(index.value).toBe(1)
-
-    next()
-
-    expect(state.value).toBe('dark')
+    expect(next()).toBe('dark')
     expect(index.value).toBe(2)
   })
 
@@ -118,11 +117,20 @@ describe('useCycleList', () => {
     expect(index.value).toBe(0)
   })
 
-  it('should start on the first item when the initial value is undefined', () => {
-    const { state, index } = useCycleList(['light', 'dark'], { initialValue: undefined })
+  it('selects explicit and fallback function values without calling them', () => {
+    const first = vi.fn()
+    const second = vi.fn()
+    const list = [first, undefined, second]
 
-    expect(state.value).toBe('light')
-    expect(index.value).toBe(0)
+    const explicit = useCycleList(list, { initialValue: second })
+    const fallback = useCycleList(list, { initialValue: deepRef(undefined) })
+
+    expect(first).not.toHaveBeenCalled()
+    expect(second).not.toHaveBeenCalled()
+    expect(explicit.state.value).toBe(second)
+    expect(explicit.index.value).toBe(2)
+    expect(fallback.state.value).toBe(first)
+    expect(fallback.index.value).toBe(0)
   })
 
   describe('when list empty', () => {
