@@ -4,7 +4,9 @@
 // #region Interfaces
 export interface UseIpcRendererReturn {
   on: (_: string, _: IpcRendererListener) => IpcRenderer;
+  off: (_: string, _: IpcRendererListener) => IpcRenderer;
   once: (_: string, _: (_: IpcRendererEvent, ..._: any[]) => void) => IpcRenderer;
+  addListener: (_: string, _: IpcRendererListener) => IpcRenderer;
   removeListener: (_: string, _: (..._: any[]) => void) => IpcRenderer;
   removeAllListeners: (_: string) => IpcRenderer;
   send: (_: string, ..._: any[]) => void;

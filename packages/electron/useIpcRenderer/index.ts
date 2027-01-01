@@ -20,11 +20,25 @@ export interface UseIpcRendererReturn {
   on: (channel: string, listener: IpcRendererListener) => IpcRenderer
 
   /**
+   * Alias for `ipcRenderer.removeListener`.
+   *
+   * @see https://www.electronjs.org/docs/latest/api/ipc-renderer#ipcrendereroffchannel-listener
+   */
+  off: (channel: string, listener: IpcRendererListener) => IpcRenderer
+
+  /**
    * Adds a one time listener function for the event. This listener is invoked only the next time a message is sent to channel, after which it is removed.
    *
    * @see https://www.electronjs.org/docs/api/ipc-renderer#ipcrendereroncechannel-listener
    */
   once: (channel: string, listener: (event: IpcRendererEvent, ...args: any[]) => void) => IpcRenderer
+
+  /**
+   * Alias for `ipcRenderer.on`.
+   *
+   * @see https://www.electronjs.org/docs/latest/api/ipc-renderer#ipcrendereraddlistenerchannel-listener
+   */
+  addListener: (channel: string, listener: IpcRendererListener) => IpcRenderer
 
   /**
    * Removes the specified listener from the listener array for the specified channel.
@@ -74,7 +88,8 @@ export interface UseIpcRendererReturn {
   /**
    * Sends a message to a window with webContentsId via channel.
    *
-   * @see https://www.electronjs.org/docs/api/ipc-renderer#ipcrenderersendtowebcontentsid-channel-args
+   * @deprecated Since Electron 27, removed in Electron 28. Use a `MessageChannel` between renderers instead.
+   * @see https://www.electronjs.org/docs/latest/breaking-changes#removed-ipcrenderersendto
    */
   sendTo: (webContentsId: number, channel: string, ...args: any[]) => void
 
@@ -112,7 +127,9 @@ export function useIpcRenderer(ipcRenderer?: IpcRenderer): UseIpcRendererReturn 
 
   return {
     on: (channel: string, listener: IpcRendererListener) => useIpcRendererOn(channel, listener),
+    off: ipcRenderer.off.bind(ipcRenderer),
     once: ipcRenderer.once.bind(ipcRenderer),
+    addListener: ipcRenderer.addListener.bind(ipcRenderer),
     removeListener: ipcRenderer.removeListener.bind(ipcRenderer),
     removeAllListeners: ipcRenderer.removeAllListeners.bind(ipcRenderer),
     send: ipcRenderer.send,
