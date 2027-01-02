@@ -2,8 +2,8 @@ import type { VueWrapper } from '@vue/test-utils'
 import type { OnKeyStrokeOptions } from './index'
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, nextTick } from 'vue'
-import { vOnKeyStroke } from './directive'
+import { defineComponent, effectScope, nextTick } from 'vue'
+import { vOnKeyStroke, vOnKeyStrokeVapor } from './directive'
 
 const App = defineComponent({
   props: {
@@ -100,5 +100,31 @@ describe('vOnKeyStroke', () => {
 
       expect(onUpdate).toBeCalledTimes(0)
     })
+  })
+})
+
+describe('vOnKeyStrokeVapor', () => {
+  it('should filter keys by the Vapor argument and dispose with the component scope', async () => {
+    const onUpdate = vi.fn()
+    const element = document.createElement('div')
+    const scope = effectScope()
+
+    scope.run(() => {
+      vOnKeyStrokeVapor(element, () => onUpdate, () => 'a')
+    })
+    await nextTick()
+
+    element.dispatchEvent(new KeyboardEvent('keydown', { key: 'b' }))
+    expect(onUpdate).not.toHaveBeenCalled()
+
+    element.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }))
+    await nextTick()
+    expect(onUpdate).toHaveBeenCalledOnce()
+
+    scope.stop()
+    onUpdate.mockClear()
+    element.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }))
+    await nextTick()
+    expect(onUpdate).not.toHaveBeenCalled()
   })
 })
