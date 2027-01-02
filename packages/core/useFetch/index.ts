@@ -418,6 +418,7 @@ export function useFetch<T>(url: MaybeRefOrGetter<string>, ...args: any[]): UseF
   let executeCounter = 0
 
   const execute = async (throwOnFailed = false) => {
+    timer?.stop()
     abort()
 
     loading(true)
@@ -470,8 +471,8 @@ export function useFetch<T>(url: MaybeRefOrGetter<string>, ...args: any[]): UseF
 
     let responseData: any = null
 
-    if (timer)
-      timer.start()
+    if (currentExecuteCounter === executeCounter)
+      timer?.start()
 
     return fetch(
       context.url,
@@ -538,10 +539,10 @@ export function useFetch<T>(url: MaybeRefOrGetter<string>, ...args: any[]): UseF
         return null
       })
       .finally(() => {
-        if (currentExecuteCounter === executeCounter)
+        if (currentExecuteCounter === executeCounter) {
+          timer?.stop()
           loading(false)
-        if (timer)
-          timer.stop()
+        }
         finallyEvent.trigger(null)
       })
   }
